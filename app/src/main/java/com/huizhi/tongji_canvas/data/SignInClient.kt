@@ -6,6 +6,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 enum class SignStatus { SUCCESS, ALREADY_SIGNED, NOT_ENROLLED, QR_EXPIRED, CREDENTIAL_EXPIRED, NETWORK_ERROR, FAILED }
 
@@ -22,7 +23,12 @@ data class SignResult(
 }
 
 object SignInClient {
-    private val client = OkHttpClient.Builder().followRedirects(false).build()
+    private val client = OkHttpClient.Builder()
+        .followRedirects(false)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(10, TimeUnit.SECONDS)
+        .callTimeout(15, TimeUnit.SECONDS)
+        .build()
     private val sessionCookie = Regex("(?:^|;)\\s*_canvas_middle_session=([^;\\s]+)")
     private val failure = Regex("签到失败\\s*[:：]\\s*([^\\s<]+)")
 
@@ -46,6 +52,7 @@ object SignInClient {
         val request = Request.Builder()
             .url(url)
             .header("Cookie", "_canvas_middle_session=$cookie")
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android 13; SM-G998B) AppleWebKit/537.36 Chrome/139.0.0.0 Mobile Safari/537.36")
             .get()
             .build()
         try {
@@ -54,6 +61,10 @@ object SignInClient {
                     return@withContext result(SignStatus.CREDENTIAL_EXPIRED, "登录已失效，请重新导入账号", response.code)
                 }
                 if (!response.isSuccessful) {
+                    val errorBody = response.body?.string().orEmpty()
+                    if (response.code == 404 && errorBody.trim().let { it.isEmpty() || it == "{}" }) {
+                        return@withContext result(SignStatus.QR_EXPIRED, "二维码已过期或链接格式无效，请扫描最新二维码", response.code)
+                    }
                     return@withContext result(SignStatus.FAILED, "HTTP ${response.code}", response.code)
                 }
                 val html = response.body?.string().orEmpty()

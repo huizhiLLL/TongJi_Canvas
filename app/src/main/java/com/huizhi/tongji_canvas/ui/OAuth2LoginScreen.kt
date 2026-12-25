@@ -43,10 +43,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.huizhi.tongji_canvas.data.CredentialVerifier
 import com.huizhi.tongji_canvas.data.OAuth2Tokens
 import com.huizhi.tongji_canvas.data.SessionRepository
+import com.huizhi.tongji_canvas.data.VerificationResult
 import com.huizhi.tongji_canvas.ui.components.AppScaffold
+import com.huizhi.tongji_canvas.ui.components.AppSecondaryButton
 import com.huizhi.tongji_canvas.ui.components.AppTopBar
 import com.huizhi.tongji_canvas.ui.components.StatusBadge
 import com.huizhi.tongji_canvas.ui.components.StatusTone
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -59,10 +63,13 @@ fun OAuth2LoginScreen(
     val currentUrl: MutableState<String> = remember { mutableStateOf("") }
     val webViewRef: MutableState<WebView?> = remember { mutableStateOf(null) }
     val isLoginDetected: MutableState<Boolean> = remember { mutableStateOf(false) }
+    val isVerifying: MutableState<Boolean> = remember { mutableStateOf(false) }
+    val errorMessage: MutableState<String?> = remember { mutableStateOf(null) }
     val countdown: MutableState<Int> = remember { mutableStateOf(0) }
     val isMobileUA: MutableState<Boolean> = remember { mutableStateOf(true) }
+    val loginJob: MutableState<Job?> = remember { mutableStateOf(null) }
 
-    val loginUrl = "https://canvas.tongji.edu.cn/lms/mobile/forscan?courseCode=2333&rollCallToken=2333"
+    val loginUrl = CredentialVerifier.PROBE_URL
 
     fun getUserAgent(): String {
         return if (isMobileUA.value) {
@@ -268,7 +275,11 @@ fun OAuth2LoginScreen(
             webView.clearFormData()
             
             // 重置状态
+            loginJob.value?.cancel()
+            loginJob.value = null
             isLoginDetected.value = false
+            isVerifying.value = false
+            errorMessage.value = null
             countdown.value = 0
             
             // 设置User-Agent
@@ -284,20 +295,100 @@ fun OAuth2LoginScreen(
         }
     }
     
-    // 延迟提取cookies的函数
-    fun delayedExtractCookies() {
-        if (!isLoginDetected.value) {
+    fun verifyAndSaveNow(initialDelayMs: Long = 0L) {
+        if (isVerifying.value) return
+        loginJob.value?.cancel()
+        loginJob.value = scope.launch {
             isLoginDetected.value = true
-            scope.launch {
-                println("登录成功，等待5秒后提取cookies...")
-                // 倒计时显示
-                for (i in 5 downTo 1) {
-                    countdown.value = i
-                    kotlinx.coroutines.delay(1000) // 等待1秒
+            isVerifying.value = true
+            errorMessage.value = null
+            var lastError = "未获取到有效的登录凭据，请重新登录"
+            var attempt = 0
+            val maxAttempts = 3
+            while (attempt < maxAttempts) {
+                val waitMs = if (attempt == 0) initialDelayMs else 2000L
+                if (waitMs > 0) {
+                    var remaining = (waitMs / 1000L).toInt().coerceAtLeast(1)
+                    countdown.value = remaining
+                    while (remaining > 0) {
+                        delay(1000)
+                        remaining--
+                        countdown.value = remaining
+                    }
                 }
                 countdown.value = 0
-                extractCookiesAndSave(repository, onSaved, webViewRef.value!!)
+                val cookieManager = android.webkit.CookieManager.getInstance()
+                cookieManager.flush()
+                val canvasCookies = cookieManager.getCookie("https://canvas.tongji.edu.cn")
+                if (canvasCookies.isNullOrBlank()) {
+                    lastError = "未读取到 Canvas 登录凭据，请确认已完成登录"
+                } else {
+                    when (val result = CredentialVerifier.verifyDetailed(canvasCookies)) {
+                        is VerificationResult.Verified -> {
+                            val tokens = OAuth2Tokens(
+                                accessToken = canvasCookies,
+                                refreshToken = null,
+                                expiresIn = 3600L
+                            )
+                            repository.addOrUpdateSession(result.account.displayName, tokens, result.account.studentId)
+                            isVerifying.value = false
+                            loginJob.value = null
+                            onSaved()
+                            return@launch
+                        }
+                        VerificationResult.Invalid -> {
+                            lastError = if (canvasCookies.contains("_canvas_middle_session=")) {
+                                "凭据已失效或未通过认证，请重新登录或重试"
+                            } else {
+                                "尚未获取到完整会话凭据，请重新登录或稍后重试"
+                            }
+                            // 回调刚结束时中间会话 Cookie 可能尚未写入，前两次失败自动短等待重试
+                            if (!canvasCookies.contains("_canvas_middle_session=") && attempt < maxAttempts - 1) {
+                                attempt++
+                                continue
+                            }
+                            break
+                        }
+                        VerificationResult.NetworkError -> {
+                            lastError = "网络异常导致验证失败，请检查网络后点击重试"
+                            attempt++
+                            if (attempt >= maxAttempts) break
+                            continue
+                        }
+                    }
+                }
+                attempt++
             }
+            countdown.value = 0
+            isVerifying.value = false
+            isLoginDetected.value = false
+            errorMessage.value = lastError
+        }
+    }
+
+    // 延迟提取cookies的函数
+    fun delayedExtractCookies() {
+        if (!isLoginDetected.value && !isVerifying.value) {
+            val cookies = android.webkit.CookieManager.getInstance().getCookie("https://canvas.tongji.edu.cn")
+            if (cookies != null && cookies.contains("_canvas_middle_session=")) {
+                verifyAndSaveNow(initialDelayMs = 1500L)
+            }
+        }
+    }
+
+    fun resetForRelogin() {
+        loginJob.value?.cancel()
+        loginJob.value = null
+        isLoginDetected.value = false
+        isVerifying.value = false
+        countdown.value = 0
+        errorMessage.value = null
+        val cookieManager = android.webkit.CookieManager.getInstance()
+        cookieManager.removeAllCookies(null)
+        cookieManager.flush()
+        webViewRef.value?.let { webView ->
+            webView.clearCache(true)
+            webView.loadUrl(loginUrl)
         }
     }
 
@@ -330,6 +421,14 @@ fun OAuth2LoginScreen(
 
 
     fun handleBack() {
+        if (isVerifying.value) {
+            loginJob.value?.cancel()
+            loginJob.value = null
+            isVerifying.value = false
+            isLoginDetected.value = false
+            countdown.value = 0
+            return
+        }
         val webView = webViewRef.value
         if (webView != null && webView.canGoBack()) webView.goBack() else onSaved()
     }
@@ -355,7 +454,11 @@ fun OAuth2LoginScreen(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = if (isLoginDetected.value) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface,
+                color = when {
+                    errorMessage.value != null -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                    isLoginDetected.value -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                    else -> MaterialTheme.colorScheme.surface
+                },
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp
@@ -366,23 +469,63 @@ fun OAuth2LoginScreen(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(
+                                    if (errorMessage.value != null) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.primary
+                                )
                         )
                         Spacer(Modifier.size(8.dp))
                         Text(
-                            text = if (isLoginDetected.value) {
-                                if (countdown.value > 0) "登录成功，${countdown.value} 秒后自动保存凭据…" else "正在提取并验证凭据…"
-                            } else "请在下方完成统一认证登录",
+                            text = when {
+                                errorMessage.value != null -> "凭据验证未通过"
+                                isVerifying.value -> {
+                                    if (countdown.value > 0) "登录成功，${countdown.value} 秒后验证凭据…"
+                                    else "正在提取并验证凭据…"
+                                }
+                                else -> "请在下方完成统一认证登录"
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             modifier = Modifier.weight(1f),
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         StatusBadge(
-                            text = if (isLoginDetected.value) "已捕获" else "等待登录",
-                            tone = if (isLoginDetected.value) StatusTone.Success else StatusTone.Neutral
+                            text = when {
+                                errorMessage.value != null -> "待处理"
+                                isVerifying.value -> "已捕获"
+                                else -> "等待登录"
+                            },
+                            tone = when {
+                                errorMessage.value != null -> StatusTone.Warning
+                                isVerifying.value -> StatusTone.Success
+                                else -> StatusTone.Neutral
+                            }
                         )
                     }
-                    if (!isLoginDetected.value) {
+                    if (errorMessage.value != null) {
+                        Text(
+                            text = errorMessage.value.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppSecondaryButton(
+                                text = "重试验证",
+                                onClick = { verifyAndSaveNow(initialDelayMs = 0L) },
+                                modifier = Modifier.weight(1f),
+                                minHeight = 40
+                            )
+                            AppSecondaryButton(
+                                text = "重新登录",
+                                onClick = { resetForRelogin() },
+                                modifier = Modifier.weight(1f),
+                                minHeight = 40
+                            )
+                        }
+                    } else if (!isVerifying.value) {
                         Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
@@ -468,6 +611,7 @@ fun OAuth2LoginScreen(
                                     override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                                         val u = request?.url?.toString() ?: return false
                                         currentUrl.value = u
+                                        if (request.isForMainFrame && isCanvasAuthenticatedUrl(u)) delayedExtractCookies()
                                         return !(u.startsWith("http://") || u.startsWith("https://"))
                                     }
 
@@ -486,6 +630,17 @@ fun OAuth2LoginScreen(
                                             }, 500)
                                         }
                                         if (url != null && isCanvasAuthenticatedUrl(url)) delayedExtractCookies()
+                                    }
+
+                                    override fun onReceivedError(
+                                        view: WebView?,
+                                        request: WebResourceRequest?,
+                                        error: android.webkit.WebResourceError?
+                                    ) {
+                                        super.onReceivedError(view, request, error)
+                                        if (request?.isForMainFrame == true && !isVerifying.value && errorMessage.value == null) {
+                                            errorMessage.value = "页面加载失败，请检查网络后重试，或点击下方重试"
+                                        }
                                     }
                                 }
                                 initializeWebView()
@@ -510,50 +665,8 @@ fun OAuth2LoginScreen(
 
 private fun isCanvasAuthenticatedUrl(url: String): Boolean {
     return url.startsWith("https://canvas.tongji.edu.cn/") &&
+        url.contains("/lms/mobile/forscan") &&
         !url.contains("login") &&
         !url.contains("oauth2") &&
         !url.contains("openid_connect")
-}
-
-// 提取cookies并保存的函数
-private suspend fun extractCookiesAndSave(
-    repository: SessionRepository,
-    onSaved: () -> Unit,
-    webView: WebView
-) {
-    try {
-        println("开始提取cookies...")
-        // 使用WebView的CookieManager获取cookies
-        val cookieManager = android.webkit.CookieManager.getInstance()
-        cookieManager.setAcceptCookie(true)
-        
-        // 获取Canvas域名的cookies
-        val canvasCookies = cookieManager.getCookie("https://canvas.tongji.edu.cn")
-        if (!canvasCookies.isNullOrBlank()) {
-            val verified = CredentialVerifier.verify(canvasCookies)
-            if (verified == null) {
-                
-                return
-            }
-            
-            // 创建一个模拟的OAuth2Tokens，实际存储cookies
-            val tokens = OAuth2Tokens(
-                accessToken = canvasCookies,
-                refreshToken = null,
-                expiresIn = 3600L
-            )
-            
-            repository.addOrUpdateSession(verified.displayName, tokens, verified.studentId)
-            onSaved()
-            println("用户保存成功!")
-            
-            // 清除WebView的cookies和缓存，为下次登录做准备
-            // 注意：这里不调用initializeWebView，因为会重新加载URL
-            // 只是清除数据，让下次进入时重新初始化
-        } else {
-            
-        }
-    } catch (e: Exception) {
-        
-    }
 }
