@@ -492,7 +492,7 @@ fun MainScreen(
                     FilterChip(
                         selected = false,
                         onClick = { showAddCourse = true },
-                        label = { Text("+ 新建") },
+                        label = { Text("新建") },
                         leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         shape = RoundedCornerShape(10.dp),
                         colors = FilterChipDefaults.filterChipColors(
@@ -583,7 +583,7 @@ fun MainScreen(
                         EmptyStatePanel(
                             icon = Icons.Outlined.People,
                             title = "还没有账号",
-                            subtitle = "添加账号后，扫一次课堂二维码即可批量完成多人签到。\n凭据仅保存在本机。",
+                            subtitle = "扫一次课堂二维码即可批量签到\n所有凭据仅保存在本机",
                             primaryActionLabel = "在线登录添加",
                             onPrimaryAction = onAddUser,
                             secondaryActionLabel = "手动录入 Cookie",

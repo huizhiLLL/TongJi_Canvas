@@ -4,7 +4,7 @@
     <string name="about_back">返回</string>
     <string name="about_app_icon_desc">App Icon</string>
     <string name="about_app_name">BatchTJ（二改版）</string>
-    <string name="about_section_about">About</string>
+    <string name="about_section_about">关于</string>
     <string name="about_description">
     免责声明：\n
     本应用仅供学习与研究使用，请勿用于任何违反学校规定及法律法规的行为。\n
@@ -14,7 +14,7 @@
     使用：\n
         1. 点击左下方「添加账号」，选择「在线登录添加」进入统一认证登录页，可切换移动/桌面模式（支持微信扫码登录）。\n
         2. 登录成功后等待 5 秒，系统会自动提取认证信息。\n
-        3. 返回主界面，在卡片中管理账号，开启需要参与本次签到的用户，点击「一键签到」完成批量签到。\n
+        3. 返回主界面，直接点击卡片勾选需要参与本次签到的账号（右上角菜单可按课程筛选或全选），点击底部「扫码签到」完成批量签到。\n
         4. 如需手动录入 Cookies，可使用「添加账号 → 手动录入 Cookies」。\n\n
     Tips：\n
     统一认证界面登录成功后会自动跳转至不存在的页面。\n
