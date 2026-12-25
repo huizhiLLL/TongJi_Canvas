@@ -4,28 +4,27 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebSettings
 import android.webkit.WebResourceRequest
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PhoneIphone
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
@@ -35,22 +34,21 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.huizhi.tongji_canvas.data.SessionRepository
-import com.huizhi.tongji_canvas.data.OAuth2Tokens
 import com.huizhi.tongji_canvas.data.CredentialVerifier
+import com.huizhi.tongji_canvas.data.OAuth2Tokens
+import com.huizhi.tongji_canvas.data.SessionRepository
+import com.huizhi.tongji_canvas.ui.components.AppScaffold
+import com.huizhi.tongji_canvas.ui.components.AppTopBar
+import com.huizhi.tongji_canvas.ui.components.StatusBadge
+import com.huizhi.tongji_canvas.ui.components.StatusTone
 import kotlinx.coroutines.launch
-import org.json.JSONObject
-import java.net.URLDecoder
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.FormBody
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OAuth2LoginScreen(
     repository: SessionRepository,
@@ -62,12 +60,10 @@ fun OAuth2LoginScreen(
     val webViewRef: MutableState<WebView?> = remember { mutableStateOf(null) }
     val isLoginDetected: MutableState<Boolean> = remember { mutableStateOf(false) }
     val countdown: MutableState<Int> = remember { mutableStateOf(0) }
-    val isMobileUA: MutableState<Boolean> = remember { mutableStateOf(true) } // 默认使用手机UA
-    
-    // 直接访问Canvas登录页面，让它自动完成OAuth2.0重定向链
+    val isMobileUA: MutableState<Boolean> = remember { mutableStateOf(true) }
+
     val loginUrl = "https://canvas.tongji.edu.cn/lms/mobile/forscan?courseCode=2333&rollCallToken=2333"
-    
-    // 获取User-Agent字符串
+
     fun getUserAgent(): String {
         return if (isMobileUA.value) {
             // 手机UA - 包含Mobile标识，模拟真实Android设备
@@ -332,31 +328,20 @@ fun OAuth2LoginScreen(
         }
     }
 
-    val statusMessage = if (isLoginDetected.value) {
-        if (countdown.value > 0) {
-            "登录成功！系统将在 ${countdown.value} 秒后自动提取认证信息。"
-        } else {
-            "正在提取认证信息..."
-        }
-    } else {
-        "请在下方统一认证页面完成登录，系统会自动捕获 Cookies。"
+
+    fun handleBack() {
+        val webView = webViewRef.value
+        if (webView != null && webView.canGoBack()) webView.goBack() else onSaved()
     }
 
-    Scaffold(
+    BackHandler { handleBack() }
+
+    AppScaffold(
         topBar = {
-            androidx.compose.material3.TopAppBar(
-                title = {
-                    Column {
-                        Text("统一认证登录", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = currentUrl.value.ifEmpty { loginUrl },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+            AppTopBar(
+                title = "添加账号",
+                subtitle = "同济统一身份认证",
+                onBack = { handleBack() }
             )
         }
     ) { innerPadding ->
@@ -364,29 +349,53 @@ fun OAuth2LoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(28.dp),
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = if (isLoginDetected.value) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("操作提示", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "1. 使用统一认证账号登录 Canvas，系统会自动捕获 Cookies。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        "2. 若页面显示异常，可切换下方浏览器模式以匹配移动或桌面站点。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(Modifier.size(8.dp))
+                        Text(
+                            text = if (isLoginDetected.value) {
+                                if (countdown.value > 0) "登录成功，${countdown.value} 秒后自动保存凭据…" else "正在提取并验证凭据…"
+                            } else "请在下方完成统一认证登录",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        StatusBadge(
+                            text = if (isLoginDetected.value) "已捕获" else "等待登录",
+                            tone = if (isLoginDetected.value) StatusTone.Success else StatusTone.Neutral
+                        )
+                    }
+                    if (!isLoginDetected.value) {
+                        Spacer(Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        Text(
+                            text = "登录成功后页面若显示跳转异常属正常现象，请稍候",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
                 }
             }
 
@@ -394,67 +403,30 @@ fun OAuth2LoginScreen(
                 SegmentedButton(
                     selected = isMobileUA.value,
                     onClick = { applyUserAgentMode(true) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(topStart = 12.dp, bottomStart = 12.dp),
-                    icon = { Icon(Icons.Outlined.PhoneIphone, contentDescription = null, modifier = Modifier.size(20.dp)) }
+                    icon = { Icon(Icons.Outlined.PhoneIphone, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 ) {
-                    Text("移动端", maxLines = 1, softWrap = false)
+                    Text("移动端浏览器", maxLines = 1)
                 }
                 SegmentedButton(
                     selected = !isMobileUA.value,
                     onClick = { applyUserAgentMode(false) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = RoundedCornerShape(topEnd = 12.dp, bottomEnd = 12.dp),
-                    icon = { Icon(Icons.Outlined.Computer, contentDescription = null, modifier = Modifier.size(20.dp)) }
+                    icon = { Icon(Icons.Outlined.Computer, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 ) {
-                    Text("桌面端", maxLines = 1, softWrap = false)
+                    Text("桌面端浏览器", maxLines = 1)
                 }
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AssistChip(
-                    onClick = {},
-                    enabled = false,
-                    label = {
-                        Text(
-                            text = if (currentUrl.value.isBlank()) "等待加载页面..." else "地址已加载",
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    leadingIcon = { Icon(Icons.Outlined.Link, contentDescription = null) }
-                )
-                AssistChip(
-                    onClick = {},
-                    enabled = false,
-                    label = {
-                        Text(
-                            if (isLoginDetected.value) {
-                                if (countdown.value > 0) "自动保存倒计时 ${countdown.value}s" else "已捕获，正在保存"
-                            } else {
-                                "等待登录成功"
-                            }
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            if (isLoginDetected.value) Icons.Outlined.Verified else Icons.Outlined.Schedule,
-                            contentDescription = null
-                        )
-                    }
-                )
             }
 
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
-                    .heightIn(min = 500.dp),
-                shape = RoundedCornerShape(32.dp),
-                tonalElevation = 4.dp
+                    .weight(1f),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp
             ) {
                 Box(Modifier.fillMaxSize()) {
                     AndroidView(
@@ -482,23 +454,14 @@ fun OAuth2LoginScreen(
                                         view?.let { webView ->
                                             val earlyOverrideJS = getEarlyOverrideJS()
                                             webView.evaluateJavascript(earlyOverrideJS, null)
-                                            webView.postDelayed({
-                                                webView.evaluateJavascript(earlyOverrideJS, null)
-                                            }, 100)
+                                            webView.postDelayed({ webView.evaluateJavascript(earlyOverrideJS, null) }, 100)
                                         }
                                     }
 
                                     override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                                         if (url == null) return false
                                         currentUrl.value = url
-                                        if (url.startsWith("https://canvas.tongji.edu.cn/") &&
-                                            !url.contains("login") &&
-                                            !url.contains("oauth2") &&
-                                            !url.contains("openid_connect")
-                                        ) {
-                                            println("shouldOverrideUrlLoading检测到Canvas登录成功: $url")
-                                            delayedExtractCookies()
-                                        }
+                                        if (isCanvasAuthenticatedUrl(url)) delayedExtractCookies()
                                         return !(url.startsWith("http://") || url.startsWith("https://"))
                                     }
 
@@ -512,8 +475,7 @@ fun OAuth2LoginScreen(
                                         super.onPageFinished(view, url)
                                         if (url != null) currentUrl.value = url
                                         view?.let { webView ->
-                                            val screenSimulationJS = getScreenSimulationJS()
-                                            webView.evaluateJavascript(screenSimulationJS, null)
+                                            webView.evaluateJavascript(getScreenSimulationJS(), null)
                                             val detectionOverrideJS = getDetectionOverrideJS()
                                             val earlyOverrideJS = getEarlyOverrideJS()
                                             webView.evaluateJavascript(detectionOverrideJS, null)
@@ -523,38 +485,34 @@ fun OAuth2LoginScreen(
                                                 webView.evaluateJavascript(detectionOverrideJS, null)
                                             }, 500)
                                         }
-                                        if (url?.startsWith("https://canvas.tongji.edu.cn/") == true &&
-                                            !url.contains("login") &&
-                                            !url.contains("oauth2") &&
-                                            !url.contains("openid_connect")
-                                        ) {
-                                            println("onPageFinished检测到Canvas登录成功: $url")
-                                            delayedExtractCookies()
-                                        }
+                                        if (url != null && isCanvasAuthenticatedUrl(url)) delayedExtractCookies()
                                     }
                                 }
                                 initializeWebView()
                             }
                         },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
                     )
-                    if (!isLoginDetected.value) {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .fillMaxWidth()
-                        )
-                    }
                 }
             }
 
             Text(
-                text = statusMessage,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isLoginDetected.value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                text = "需要微信扫码登录时，可切换到桌面端浏览器后刷新页面",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.CenterHorizontally)
             )
         }
     }
+}
+
+private fun isCanvasAuthenticatedUrl(url: String): Boolean {
+    return url.startsWith("https://canvas.tongji.edu.cn/") &&
+        !url.contains("login") &&
+        !url.contains("oauth2") &&
+        !url.contains("openid_connect")
 }
 
 // 提取cookies并保存的函数
@@ -574,7 +532,7 @@ private suspend fun extractCookiesAndSave(
         if (!canvasCookies.isNullOrBlank()) {
             val verified = CredentialVerifier.verify(canvasCookies)
             if (verified == null) {
-                android.widget.Toast.makeText(webView.context, "账号验证失败，请重新登录", android.widget.Toast.LENGTH_LONG).show()
+                
                 return
             }
             
@@ -593,71 +551,9 @@ private suspend fun extractCookiesAndSave(
             // 注意：这里不调用initializeWebView，因为会重新加载URL
             // 只是清除数据，让下次进入时重新初始化
         } else {
-            android.widget.Toast.makeText(webView.context, "未获取到 Canvas Cookies", android.widget.Toast.LENGTH_LONG).show()
-        }
-    } catch (e: Exception) {
-        android.widget.Toast.makeText(webView.context, "账号验证失败，请稍后重试", android.widget.Toast.LENGTH_LONG).show()
-    }
-}
-
-
-private fun extractCodeFromUrl(url: String): String? {
-    return try {
-        val query = url.substringAfter("?")
-        val params = query.split("&").associate { param ->
-            val (key, value) = param.split("=", limit = 2)
-            key to URLDecoder.decode(value, "UTF-8")
-        }
-        params["code"]
-    } catch (e: Exception) {
-        null
-    }
-}
-
-private suspend fun exchangeCodeForToken(
-    code: String,
-    clientId: String,
-    clientSecret: String,
-    redirectUri: String
-): OAuth2Tokens? {
-    return try {
-        val httpClient = OkHttpClient()
-        val formBody = FormBody.Builder()
-            .add("grant_type", "authorization_code")
-            .add("code", code)
-            .add("client_id", clientId)
-            .add("client_secret", clientSecret)
-            .add("redirect_uri", redirectUri)
-            .build()
-        
-        val request = Request.Builder()
-            .url("https://iam.tongji.edu.cn/idp/oauth2/getToken")
-            .post(formBody)
-            .addHeader("Content-Type", "application/x-www-form-urlencoded")
-            .build()
-        
-        val response = httpClient.newCall(request).execute()
-        if (response.isSuccessful) {
-            val responseBody = response.body?.string() ?: ""
-            val json = JSONObject(responseBody)
             
-            val accessToken = json.optString("access_token")
-            val refreshToken = json.optString("refresh_token")
-            val expiresIn = json.optLong("expires_in", 3600L)
-            
-            if (accessToken.isNotEmpty()) {
-                OAuth2Tokens(
-                    accessToken = accessToken,
-                    refreshToken = if (refreshToken.isNotEmpty()) refreshToken else null,
-                    expiresIn = expiresIn
-                )
-            } else {
-                null
-            }
-        } else {
-            null
         }
     } catch (e: Exception) {
-        null
+        
     }
 }
