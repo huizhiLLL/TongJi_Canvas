@@ -1,17 +1,8 @@
 package com.huizhi.tongji_canvas.ui
 
 import android.content.Intent
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,157 +10,200 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.PhoneIphone
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.huizhi.tongji_canvas.AboutActivity
 import com.huizhi.tongji_canvas.data.Course
+import com.huizhi.tongji_canvas.data.CredentialStatus
 import com.huizhi.tongji_canvas.data.CredentialVerifier
+import com.huizhi.tongji_canvas.data.OAuth2Tokens
 import com.huizhi.tongji_canvas.data.SessionRepository
 import com.huizhi.tongji_canvas.data.UserSession
+import com.huizhi.tongji_canvas.data.VerificationResult
+import com.huizhi.tongji_canvas.ui.components.AppAvatar
+import com.huizhi.tongji_canvas.ui.components.AppCard
+import com.huizhi.tongji_canvas.ui.components.AppPrimaryButton
+import com.huizhi.tongji_canvas.ui.components.AppScaffold
+import com.huizhi.tongji_canvas.ui.components.AppSecondaryButton
+import com.huizhi.tongji_canvas.ui.components.AppTopBar
 import com.huizhi.tongji_canvas.ui.components.EmptyStatePanel
-import com.huizhi.tongji_canvas.ui.theme.CanvasPalette
+import com.huizhi.tongji_canvas.ui.components.StatusBadge
+import com.huizhi.tongji_canvas.ui.components.StatusTone
+import com.huizhi.tongji_canvas.ui.components.splitDisplayName
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.abs
-import kotlin.math.absoluteValue
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun MainScreen(
     repository: SessionRepository,
     onAddUser: () -> Unit,
     onScanQr: (List<String>) -> Unit,
     onOpenHistory: () -> Unit,
-    onTestSession: (UserSession) -> Unit
+    onTestSession: (UserSession) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val isDark = isSystemInDarkTheme()
-    val pageBackground = MaterialTheme.colorScheme.background
     val clipboardManager = LocalClipboardManager.current
+    val snackbarHostState = remember { SnackbarHostState() }
 
     var sessions by remember { mutableStateOf<List<UserSession>>(emptyList()) }
     var courses by remember { mutableStateOf<List<Course>>(emptyList()) }
     var selectedUserIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    val checkedCourseIds = courses.filter { course ->
-        course.memberIds.isNotEmpty() && course.memberIds.all { it in selectedUserIds }
-    }.map { it.id }.toSet()
-    var editingSession by remember { mutableStateOf<UserSession?>(null) }
-    var editDisplayName by remember { mutableStateOf("") }
-    var editAccessToken by remember { mutableStateOf("") }
-    var editUserCourseIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var addingUser by remember { mutableStateOf(false) }
-    var addAccessToken by remember { mutableStateOf("") }
-    var importError by remember { mutableStateOf<String?>(null) }
+    var activeCourseId by remember { mutableStateOf<String?>(null) }
+    var initialized by remember { mutableStateOf(false) }
+
     var showAddMenu by remember { mutableStateOf(false) }
+    var showTopMenu by remember { mutableStateOf(false) }
+    var addingManual by remember { mutableStateOf(false) }
+    var manualCookie by remember { mutableStateOf("") }
+    var manualError by remember { mutableStateOf<String?>(null) }
+    var manualSaving by remember { mutableStateOf(false) }
 
-    // 课程相关状态
-    var showAddCourseDialog by remember { mutableStateOf(false) }
-    var addCourseName by remember { mutableStateOf("") }
-    var addCourseNameError by remember { mutableStateOf(false) }
-    var addCourseMemberIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var editingSession by remember { mutableStateOf<UserSession?>(null) }
+    var confirmDeleteSession by remember { mutableStateOf<UserSession?>(null) }
+    var showAddCourse by remember { mutableStateOf(false) }
     var editingCourse by remember { mutableStateOf<Course?>(null) }
-    var editCourseName by remember { mutableStateOf("") }
-    var editCourseMemberIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var confirmDeleteCourse by remember { mutableStateOf<Course?>(null) }
 
-    // 折叠状态
-    var allUsersExpanded by remember { mutableStateOf(true) }
+    var busyImport by remember { mutableStateOf(false) }
+    var busyVerifyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
-    val previousUserIds = remember { mutableSetOf<String>() }
-    var isInitialized by remember { mutableStateOf(false) }
-
-    fun refreshSessions() {
-        scope.launch {
-            sessions = repository.getAllSessions()
-            courses = repository.getAllCourses()
+    suspend fun refreshData() {
+        sessions = repository.getAllSessions()
+        courses = repository.getAllCourses()
+        if (activeCourseId != null && courses.none { it.id == activeCourseId }) {
+            activeCourseId = null
         }
     }
 
-    fun exportSessionsToClipboard() {
+    suspend fun verifyOne(session: UserSession) {
+        busyVerifyIds = busyVerifyIds + session.id
+        try {
+            when (val result = CredentialVerifier.verifyDetailed(session.accessToken.orEmpty())) {
+                is VerificationResult.Verified -> {
+                    repository.updateSession(
+                        session.copy(
+                            displayName = result.account.displayName,
+                            studentId = result.account.studentId
+                        )
+                    )
+                    repository.updateCredentialStatus(session.id, CredentialStatus.VALID)
+                }
+                VerificationResult.Invalid ->
+                    repository.updateCredentialStatus(session.id, CredentialStatus.INVALID)
+                VerificationResult.NetworkError ->
+                    snackbarHostState.showSnackbar("${session.displayName}：网络异常，稍后再试")
+            }
+            refreshData()
+        } finally {
+            busyVerifyIds = busyVerifyIds - session.id
+        }
+    }
+
+    fun verifyAll() {
+        if (busyVerifyIds.isNotEmpty() || sessions.isEmpty()) return
         scope.launch {
-            val exportable = sessions
-            if (exportable.isEmpty()) {
+            busyVerifyIds = sessions.map { it.id }.toSet()
+            try {
+                coroutineScope {
+                    sessions.map { session ->
+                        async {
+                            when (val result = CredentialVerifier.verifyDetailed(session.accessToken.orEmpty())) {
+                                is VerificationResult.Verified -> {
+                                    repository.updateSession(
+                                        session.copy(
+                                            displayName = result.account.displayName,
+                                            studentId = result.account.studentId
+                                        )
+                                    )
+                                    repository.updateCredentialStatus(session.id, CredentialStatus.VALID)
+                                }
+                                VerificationResult.Invalid ->
+                                    repository.updateCredentialStatus(session.id, CredentialStatus.INVALID)
+                                VerificationResult.NetworkError -> Unit
+                            }
+                        }
+                    }.awaitAll()
+                }
+                refreshData()
+                val invalidCount = sessions.count { it.credentialStatus == CredentialStatus.INVALID }
+                snackbarHostState.showSnackbar(
+                    if (invalidCount > 0) "验证完成：有 $invalidCount 个账号凭据已失效"
+                    else "验证完成，所有账号凭据状态正常"
+                )
+            } finally {
+                busyVerifyIds = emptySet()
+            }
+        }
+    }
+
+    fun exportToClipboard() {
+        scope.launch {
+            if (sessions.isEmpty()) {
                 snackbarHostState.showSnackbar("暂无可导出的账号")
                 return@launch
             }
             val root = JSONObject()
             val usersArray = JSONArray()
-            exportable.forEach { user ->
+            sessions.forEach { user ->
                 val obj = JSONObject()
                 obj.put("displayName", user.displayName)
                 obj.put("accessToken", user.accessToken)
@@ -190,1543 +224,899 @@ fun MainScreen(
                 root.put("courses", coursesArray)
             }
             clipboardManager.setText(AnnotatedString(root.toString()))
-            snackbarHostState.showSnackbar("已导出账号（${exportable.size}个）和课程分组（${courses.size}个）")
+            snackbarHostState.showSnackbar("已导出 ${sessions.size} 个账号及课程分组到剪贴板")
         }
     }
 
-    fun importSessionsFromClipboard() {
+    fun importFromClipboard() {
+        if (busyImport) return
         scope.launch {
             val raw = clipboardManager.getText()?.text?.trim()
             if (raw.isNullOrEmpty()) {
                 snackbarHostState.showSnackbar("剪贴板为空")
                 return@launch
             }
+            busyImport = true
             try {
                 var imported = 0
                 var failed = 0
                 var coursesImported = 0
+                val nameToId = sessions.associate { it.displayName to it.id }.toMutableMap()
 
-                if (raw.startsWith("{")) {
-                    val root = JSONObject(raw)
-                    val usersArray = root.optJSONArray("users") ?: JSONArray()
+                val rootObject = if (raw.startsWith("{")) JSONObject(raw) else null
+                val usersArray = rootObject?.optJSONArray("users") ?: JSONArray(raw)
+                val nameByAccount = mutableMapOf<String, String>()
 
-                    val nameToIdMap = mutableMapOf<String, String>()
-                    sessions.forEach { nameToIdMap[it.displayName] = it.id }
-
-                    for (i in 0 until usersArray.length()) {
-                        val obj = usersArray.optJSONObject(i) ?: continue
-                        val name = obj.optString("displayName", obj.optString("name")).trim()
-                        val token = obj.optString("accessToken", obj.optString("token")).trim()
-                        if (token.isNotEmpty()) {
-                            val verified = CredentialVerifier.verify(token)
-                            if (verified == null) {
-                                failed++
-                                continue
-                            }
-                            val tokens = com.huizhi.tongji_canvas.data.OAuth2Tokens(
-                                accessToken = token,
-                                refreshToken = null,
-                                expiresIn = 3600L
-                            )
-                            val session = repository.addOrUpdateSession(verified.displayName, tokens, verified.studentId)
-                            if (name.isNotEmpty()) nameToIdMap[name] = session.id
-                            imported++
-                        }
+                for (i in 0 until usersArray.length()) {
+                    val obj = usersArray.optJSONObject(i) ?: continue
+                    val name = obj.optString("displayName", obj.optString("name")).trim()
+                    val token = obj.optString("accessToken", obj.optString("token")).trim()
+                    if (token.isEmpty()) continue
+                    val verified = CredentialVerifier.verify(token)
+                    if (verified == null) {
+                        failed++
+                        continue
                     }
+                    val saved = repository.addOrUpdateSession(
+                        verified.displayName,
+                        OAuth2Tokens(accessToken = token),
+                        verified.studentId
+                    )
+                    repository.updateCredentialStatus(saved.id, CredentialStatus.VALID)
+                    if (name.isNotEmpty()) nameByAccount[name] = saved.id
+                    nameByAccount[verified.displayName] = saved.id
+                    nameToId[saved.displayName] = saved.id
+                    imported++
+                }
 
-                    val coursesArray = root.optJSONArray("courses")
-                    if (coursesArray != null) {
-                        val existingCourses = repository.getAllCourses()
-                        for (i in 0 until coursesArray.length()) {
-                            val cObj = coursesArray.optJSONObject(i) ?: continue
-                            val courseName = cObj.optString("name").trim()
-                            if (courseName.isEmpty()) continue
-
-                            val membersArr = cObj.optJSONArray("members") ?: JSONArray()
-                            val memberIds = mutableListOf<String>()
-                            for (j in 0 until membersArr.length()) {
-                                val memberName = membersArr.optString(j).trim()
-                                nameToIdMap[memberName]?.let { memberIds.add(it) }
-                            }
-
-                            val existing = existingCourses.firstOrNull { it.name == courseName }
-                            if (existing != null) {
-                                val mergedMembers = (existing.memberIds + memberIds).distinct()
-                                repository.updateCourse(existing.copy(memberIds = mergedMembers))
-                            } else {
-                                val newCourse = repository.addCourse(courseName)
-                                if (memberIds.isNotEmpty()) {
-                                    repository.updateCourse(newCourse.copy(memberIds = memberIds))
-                                }
-                            }
-                            coursesImported++
+                val coursesArray = rootObject?.optJSONArray("courses")
+                if (coursesArray != null) {
+                    val latestCourses = repository.getAllCourses()
+                    for (i in 0 until coursesArray.length()) {
+                        val cObj = coursesArray.optJSONObject(i) ?: continue
+                        val courseName = cObj.optString("name").trim()
+                        if (courseName.isEmpty()) continue
+                        val membersArr = cObj.optJSONArray("members") ?: JSONArray()
+                        val memberIds = mutableListOf<String>()
+                        for (j in 0 until membersArr.length()) {
+                            val memberName = membersArr.optString(j).trim()
+                            (nameByAccount[memberName] ?: nameToId[memberName])?.let { memberIds.add(it) }
                         }
-                    }
-                } else {
-                    // 兼容旧格式（纯数组）
-                    val array = JSONArray(raw)
-                    for (i in 0 until array.length()) {
-                        val obj = array.optJSONObject(i) ?: continue
-                        val name = obj.optString("displayName", obj.optString("name")).trim()
-                        val token = obj.optString("accessToken", obj.optString("token")).trim()
-                        if (token.isNotEmpty()) {
-                            val verified = CredentialVerifier.verify(token)
-                            if (verified == null) {
-                                failed++
-                                continue
-                            }
-                            val tokens = com.huizhi.tongji_canvas.data.OAuth2Tokens(
-                                accessToken = token,
-                                refreshToken = null,
-                                expiresIn = 3600L
-                            )
-                            repository.addOrUpdateSession(verified.displayName, tokens, verified.studentId)
-                            imported++
+                        val existing = latestCourses.firstOrNull { it.name == courseName }
+                        if (existing != null) {
+                            repository.updateCourse(existing.copy(memberIds = (existing.memberIds + memberIds).distinct()))
+                        } else {
+                            val newCourse = repository.addCourse(courseName)
+                            repository.updateCourse(newCourse.copy(memberIds = memberIds.distinct()))
                         }
+                        coursesImported++
                     }
                 }
 
-                if (imported > 0 || coursesImported > 0) {
-                    refreshSessions()
-                    val msg = buildString {
-                        append("成功导入 $imported 个账号")
-                        if (coursesImported > 0) append("、$coursesImported 个课程")
+                refreshData()
+                when {
+                    imported > 0 || coursesImported > 0 -> {
+                        val msg = buildString {
+                            append("成功导入 $imported 个账号")
+                            if (coursesImported > 0) append("、$coursesImported 个课程分组")
+                            if (failed > 0) append("，$failed 个账号验证失败未导入")
+                        }
+                        snackbarHostState.showSnackbar(msg)
                     }
-                    snackbarHostState.showSnackbar(msg)
-                } else {
-                    snackbarHostState.showSnackbar("未识别到可导入的账号")
+                    failed > 0 -> snackbarHostState.showSnackbar("$failed 个账号凭据验证失败，未导入")
+                    else -> snackbarHostState.showSnackbar("未识别到可导入的账号，请确认剪贴板内容")
                 }
-                if (failed > 0) importError = "$failed 个账号验证失败，未保存"
             } catch (e: Exception) {
-                snackbarHostState.showSnackbar("剪贴板内容格式有误")
+                snackbarHostState.showSnackbar("剪贴板内容格式有误，未导入")
+            } finally {
+                busyImport = false
             }
         }
     }
 
     LaunchedEffect(Unit) {
         selectedUserIds = repository.getSelectedUserIds()
-        allUsersExpanded = repository.getAllUsersExpanded()
-        refreshSessions()
+        activeCourseId = repository.getActiveCourseId()
+        refreshData()
+        initialized = true
     }
 
-    LaunchedEffect(repository) { refreshSessions() }
-
-    LaunchedEffect(sessions) {
-        if (sessions.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(sessions, initialized) {
+        if (!initialized) return@LaunchedEffect
         val allIds = sessions.map { it.id }.toSet()
-        if (!isInitialized) {
-            previousUserIds.clear()
-            previousUserIds.addAll(allIds)
-            selectedUserIds = selectedUserIds.filter { allIds.contains(it) }.toSet()
-            isInitialized = true
-            return@LaunchedEffect
-        }
-        val current = selectedUserIds.toMutableSet()
-        current.removeAll { !allIds.contains(it) }
-        val newUsers = allIds.filter { !previousUserIds.contains(it) && !current.contains(it) }
-        if (newUsers.isNotEmpty()) {
-            current.addAll(newUsers)
-            selectedUserIds = current
-            repository.saveSelectedUserIds(selectedUserIds)
-        } else if (current != selectedUserIds) {
-            selectedUserIds = current
-        }
-        previousUserIds.clear()
-        previousUserIds.addAll(allIds)
-    }
-
-    LaunchedEffect(selectedUserIds) {
-        if (isInitialized) {
-            repository.saveSelectedUserIds(selectedUserIds)
+        val validSelected = selectedUserIds.filter { it in allIds }.toSet()
+        if (validSelected != selectedUserIds) {
+            selectedUserIds = validSelected
+            repository.saveSelectedUserIds(validSelected)
         }
     }
 
-    LaunchedEffect(allUsersExpanded) {
-        repository.saveAllUsersExpanded(allUsersExpanded)
+    LaunchedEffect(selectedUserIds, initialized) {
+        if (initialized) repository.saveSelectedUserIds(selectedUserIds)
+    }
+    LaunchedEffect(activeCourseId, initialized) {
+        if (initialized) repository.saveActiveCourseId(activeCourseId)
     }
 
-    val topBarState = rememberTopAppBarState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topBarState)
+    val activeCourse = courses.firstOrNull { it.id == activeCourseId }
+    val visibleSessions = if (activeCourse != null) {
+        sessions.filter { it.id in activeCourse.memberIds }
+    } else sessions
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
-            .background(pageBackground),
+    fun toggleSession(id: String) {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        selectedUserIds = if (id in selectedUserIds) selectedUserIds - id else selectedUserIds + id
+    }
+
+    fun selectAllVisible() {
+        val visibleIds = visibleSessions.map { it.id }.toSet()
+        val allSelected = visibleIds.isNotEmpty() && visibleIds.all { it in selectedUserIds }
+        selectedUserIds = if (allSelected) selectedUserIds - visibleIds else selectedUserIds + visibleIds
+    }
+
+    AppScaffold(
+        snackbarHostState = snackbarHostState,
         topBar = {
-            MainScreenTopBar(
-                sessionCount = sessions.size,
-                selectedCount = selectedUserIds.size,
-                courseCount = courses.size,
-                scrollBehavior = scrollBehavior,
-                onImportClick = { importSessionsFromClipboard() },
-                onExportClick = { exportSessionsToClipboard() },
-                onHistoryClick = onOpenHistory,
-                onAboutClick = {
-                    val intent = Intent(context, com.huizhi.tongji_canvas.AboutActivity::class.java)
-                    context.startActivity(intent)
+            AppTopBar(
+                title = "批量签到",
+                actions = {
+                    IconButton(onClick = onOpenHistory) {
+                        Icon(Icons.Outlined.History, contentDescription = "签到历史")
+                    }
+                    Box {
+                        IconButton(onClick = { showTopMenu = true }) {
+                            Icon(Icons.Outlined.MoreVert, contentDescription = "更多")
+                        }
+                        DropdownMenu(expanded = showTopMenu, onDismissRequest = { showTopMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("剪贴板导入") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.ContentPaste, contentDescription = null, modifier = Modifier.size(20.dp))
+                                },
+                                enabled = !busyImport,
+                                onClick = { showTopMenu = false; importFromClipboard() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("导出到剪贴板") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(20.dp))
+                                },
+                                onClick = { showTopMenu = false; exportToClipboard() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("验证全部凭据") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.VerifiedUser, contentDescription = null, modifier = Modifier.size(20.dp))
+                                },
+                                enabled = sessions.isNotEmpty() && busyVerifyIds.isEmpty(),
+                                onClick = { showTopMenu = false; verifyAll() }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("新建课程分组") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                                },
+                                onClick = { showTopMenu = false; showAddCourse = true }
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("关于应用") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+                                },
+                                onClick = {
+                                    showTopMenu = false
+                                    context.startActivity(Intent(context, AboutActivity::class.java))
+                                }
+                            )
+                        }
+                    }
                 }
             )
         },
         bottomBar = {
-            FloatingDock(
-                selectedCount = selectedUserIds.size,
-                onAdd = { showAddMenu = true }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val targets = sessions.filter { selectedUserIds.contains(it.id) }.map { it.id }
-                if (targets.isEmpty()) {
-                    scope.launch {
-                        snackbarHostState.showSnackbar("请至少选择一个用户参与签到")
+                Box(modifier = Modifier.weight(0.42f)) {
+                    AppSecondaryButton(
+                        text = "添加账号",
+                        onClick = { showAddMenu = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = Icons.Outlined.Add
+                    )
+                    DropdownMenu(
+                        expanded = showAddMenu,
+                        onDismissRequest = { showAddMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("在线登录添加") },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.PhoneIphone, contentDescription = null, modifier = Modifier.size(20.dp))
+                            },
+                            onClick = { showAddMenu = false; onAddUser() }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("手动录入 Cookie") },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Computer, contentDescription = null, modifier = Modifier.size(20.dp))
+                            },
+                            onClick = { showAddMenu = false; addingManual = true }
+                        )
                     }
-                } else {
-                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                    onScanQr(targets)
                 }
+                AppPrimaryButton(
+                    text = if (selectedUserIds.isEmpty()) "扫码签到" else "扫码签到 · ${selectedUserIds.size}人",
+                    onClick = {
+                        if (selectedUserIds.isEmpty()) return@AppPrimaryButton
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onScanQr(sessions.filter { it.id in selectedUserIds }.map { it.id })
+                    },
+                    modifier = Modifier.weight(0.58f),
+                    enabled = selectedUserIds.isNotEmpty(),
+                    icon = Icons.Outlined.QrCodeScanner
+                )
             }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    ) { inner ->
-        Box(
+        }
+    ) { innerPadding ->
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(inner)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            pageBackground,
-                            if (isDark) CanvasPalette.GradientMidDark else CanvasPalette.GradientMid,
-                            if (isDark) CanvasPalette.GradientEndDark else CanvasPalette.GradientEnd
+                .padding(innerPadding)
+        ) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "filter_all") {
+                    CourseFilterChip(
+                        selected = activeCourseId == null,
+                        label = "全部 (${sessions.size})",
+                        onClick = { activeCourseId = null }
+                    )
+                }
+                items(courses, key = { it.id }) { course ->
+                    CourseFilterChip(
+                        selected = activeCourseId == course.id,
+                        label = "${course.name} (${course.memberIds.count { mid -> sessions.any { it.id == mid } }})",
+                        onClick = { activeCourseId = course.id }
+                    )
+                }
+                item(key = "filter_new") {
+                    FilterChip(
+                        selected = false,
+                        onClick = { showAddCourse = true },
+                        label = { Text("+ 新建") },
+                        leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.background,
+                            labelColor = MaterialTheme.colorScheme.primary,
+                            iconColor = MaterialTheme.colorScheme.primary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = false,
+                            borderColor = MaterialTheme.colorScheme.outline
                         )
                     )
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            AnimatedContent(
-                targetState = sessions.isEmpty(),
-                label = "session_list_state"
-            ) { isEmpty ->
-                if (isEmpty) {
-                    EmptyStatePanel(
-                        icon = Icons.Outlined.PersonAdd,
-                        title = "暂无账号",
-                        subtitle = "添加任意 Canvas 账号后即可一键批量签到",
-                        primaryActionLabel = "添加账号",
-                        onPrimaryAction = { showAddMenu = true },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                } else {
-                    GroupedSessionList(
-                        sessions = sessions,
-                        courses = courses,
-                        selectedUserIds = selectedUserIds,
-                        checkedCourseIds = checkedCourseIds,
-                        allUsersExpanded = allUsersExpanded,
-                        onToggleAllUsersExpanded = { allUsersExpanded = !allUsersExpanded },
-                        onToggleAllSelection = {
-                            val allIds = sessions.map { it.id }.toSet()
-                            val updated = if (allIds.all { it in selectedUserIds }) emptySet() else allIds
-                            selectedUserIds = updated
-                            scope.launch { repository.saveSelectedUserIds(updated) }
-                        },
-                        onToggleSelection = { id, checked ->
-                            val updated = if (checked) selectedUserIds + id else selectedUserIds - id
-                            selectedUserIds = updated
-                            scope.launch { repository.saveSelectedUserIds(updated) }
-                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        },
-                        onSelectAllInCourse = { course ->
-                            val updated = selectedUserIds + course.memberIds.filter { mid ->
-                                sessions.any { it.id == mid }
-                            }
-                            selectedUserIds = updated
-                            scope.launch { repository.saveSelectedUserIds(updated) }
-                        },
-                        onDeselectAllInCourse = { course ->
-                            val updated = selectedUserIds - course.memberIds.toSet()
-                            selectedUserIds = updated
-                            scope.launch { repository.saveSelectedUserIds(updated) }
-                        },
-                        onEditUser = { session ->
-                            editingSession = session
-                            editDisplayName = session.displayName
-                            editAccessToken = session.accessToken.orEmpty()
-                            editUserCourseIds = courses.filter { it.memberIds.contains(session.id) }.map { it.id }.toSet()
-                        },
-                        onDeleteUser = { session ->
-                            scope.launch {
-                                repository.removeSession(session.id)
-                                // 同时从所有课程中移除该用户
-                                val allCourses = repository.getAllCourses()
-                                allCourses.forEach { course ->
-                                    if (course.memberIds.contains(session.id)) {
-                                        repository.updateCourse(course.copy(memberIds = course.memberIds - session.id))
-                                    }
-                                }
-                                refreshSessions()
-                            }
-                        },
-                        onEditCourse = { course ->
-                            editingCourse = course
-                            editCourseName = course.name
-                            editCourseMemberIds = course.memberIds.toSet()
-                        },
-                        onAddCourse = {
-                            addCourseName = ""
-                            addCourseNameError = false
-                            addCourseMemberIds = emptySet()
-                            showAddCourseDialog = true
-                        }
-                    )
                 }
             }
-        }
-    }
 
-    AddUserMenu(
-        expanded = showAddMenu,
-        onDismiss = { showAddMenu = false },
-        onOAuthAdd = {
-            showAddMenu = false
-            onAddUser()
-        },
-        onManualAdd = {
-            showAddMenu = false
-            addingUser = true
-        }
-    )
-
-    // 编辑用户对话框（带课程分配）
-    EditingDialogWithCourses(
-        editingSession = editingSession,
-        editDisplayName = editDisplayName,
-        editAccessToken = editAccessToken,
-        editUserCourseIds = editUserCourseIds,
-        courses = courses,
-        onDisplayNameChange = { editDisplayName = it },
-        onAccessTokenChange = { editAccessToken = it },
-        onCourseToggle = { courseId, checked ->
-            editUserCourseIds = if (checked) editUserCourseIds + courseId else editUserCourseIds - courseId
-        },
-        onDismiss = {
-            editingSession = null
-            editDisplayName = ""
-            editAccessToken = ""
-            editUserCourseIds = emptySet()
-        },
-        onSave = { session ->
-            scope.launch {
-                repository.updateSession(session.copy(
-                    displayName = editDisplayName,
-                    accessToken = editAccessToken.ifBlank { null }
-                ))
-                // 更新课程成员
-                val allCourses = repository.getAllCourses()
-                allCourses.forEach { course ->
-                    val shouldContain = editUserCourseIds.contains(course.id)
-                    val currentlyContains = course.memberIds.contains(session.id)
-                    if (shouldContain && !currentlyContains) {
-                        repository.updateCourse(course.copy(memberIds = course.memberIds + session.id))
-                    } else if (!shouldContain && currentlyContains) {
-                        repository.updateCourse(course.copy(memberIds = course.memberIds - session.id))
-                    }
-                }
-                refreshSessions()
-                editingSession = null
-                editDisplayName = ""
-                editAccessToken = ""
-                editUserCourseIds = emptySet()
-            }
-        }
-    )
-
-    AddUserDialog(
-        visible = addingUser,
-        accessToken = addAccessToken,
-        onAccessTokenChange = { addAccessToken = it },
-        onDismiss = {
-            addingUser = false
-            addAccessToken = ""
-        },
-        onConfirm = {
-            if (addAccessToken.isNotBlank()) {
-                scope.launch {
-                    val verified = CredentialVerifier.verify(addAccessToken)
-                    if (verified == null) {
-                        importError = "账号验证失败，请检查 Cookies 后重试"
-                        return@launch
-                    }
-                    val tokens = com.huizhi.tongji_canvas.data.OAuth2Tokens(
-                        accessToken = addAccessToken.ifBlank { null },
-                        refreshToken = null,
-                        expiresIn = 3600L
-                    )
-                    repository.addOrUpdateSession(verified.displayName, tokens, verified.studentId)
-                    refreshSessions()
-                    addingUser = false
-                    addAccessToken = ""
-                }
-            }
-        }
-    )
-
-    importError?.let { error ->
-        AlertDialog(
-            onDismissRequest = { importError = null },
-            title = { Text("导入未完成") },
-            text = { Text(error) },
-            confirmButton = { TextButton(onClick = { importError = null }) { Text("知道了") } }
-        )
-    }
-
-    // 添加课程对话框
-    AddCourseDialog(
-        visible = showAddCourseDialog,
-        courseName = addCourseName,
-        isCourseNameError = addCourseNameError,
-        selectedMemberIds = addCourseMemberIds,
-        allSessions = sessions,
-        onCourseNameChange = {
-            addCourseName = it
-            if (it.isNotBlank()) addCourseNameError = false
-        },
-        onMemberToggle = { userId, checked ->
-            addCourseMemberIds = if (checked) addCourseMemberIds + userId else addCourseMemberIds - userId
-        },
-        onDismiss = {
-            showAddCourseDialog = false
-            addCourseName = ""
-            addCourseNameError = false
-            addCourseMemberIds = emptySet()
-        },
-        onConfirm = {
-            if (addCourseName.isNotBlank()) {
-                scope.launch {
-                    val newCourse = repository.addCourse(addCourseName)
-                    if (addCourseMemberIds.isNotEmpty()) {
-                        repository.updateCourse(newCourse.copy(memberIds = addCourseMemberIds.toList()))
-                    }
-                    refreshSessions()
-                    showAddCourseDialog = false
-                    addCourseName = ""
-                    addCourseNameError = false
-                    addCourseMemberIds = emptySet()
-                }
-            } else {
-                addCourseNameError = true
-            }
-        }
-    )
-
-    // 编辑课程对话框
-    EditCourseDialog(
-        editingCourse = editingCourse,
-        editCourseName = editCourseName,
-        editCourseMemberIds = editCourseMemberIds,
-        allSessions = sessions,
-        onCourseNameChange = { editCourseName = it },
-        onMemberToggle = { userId, checked ->
-            editCourseMemberIds = if (checked) editCourseMemberIds + userId else editCourseMemberIds - userId
-        },
-        onDismiss = {
-            editingCourse = null
-            editCourseName = ""
-            editCourseMemberIds = emptySet()
-        },
-        onDelete = { course ->
-            scope.launch {
-                repository.removeCourse(course.id)
-                refreshSessions()
-                editingCourse = null
-                editCourseName = ""
-                editCourseMemberIds = emptySet()
-            }
-        },
-        onSave = { course ->
-            scope.launch {
-                repository.updateCourse(course.copy(
-                    name = editCourseName,
-                    memberIds = editCourseMemberIds.toList()
-                ))
-                refreshSessions()
-                editingCourse = null
-                editCourseName = ""
-                editCourseMemberIds = emptySet()
-            }
-        }
-    )
-}
-
-// ==================== 分组列表 ====================
-
-@Composable
-private fun GroupedSessionList(
-    sessions: List<UserSession>,
-    courses: List<Course>,
-    selectedUserIds: Set<String>,
-    checkedCourseIds: Set<String>,
-    allUsersExpanded: Boolean,
-    onToggleAllUsersExpanded: () -> Unit,
-    onToggleAllSelection: () -> Unit,
-    onToggleSelection: (String, Boolean) -> Unit,
-    onSelectAllInCourse: (Course) -> Unit,
-    onDeselectAllInCourse: (Course) -> Unit,
-    onEditUser: (UserSession) -> Unit,
-    onDeleteUser: (UserSession) -> Unit,
-    onEditCourse: (Course) -> Unit,
-    onAddCourse: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    LazyColumn(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize()
-    ) {
-        // "全部人员" 分组
-        item(key = "header_all") {
-            GroupHeader(
-                title = "全部人员",
-                count = sessions.size,
-                icon = Icons.Outlined.People,
-                expanded = allUsersExpanded,
-                onToggleExpanded = onToggleAllUsersExpanded,
-                accentColor = if (isDark) CanvasPalette.PurpleAccentDark else CanvasPalette.PurpleAccent,
-                allSelected = sessions.isNotEmpty() && sessions.all { it.id in selectedUserIds },
-                onToggleSelectAll = onToggleAllSelection
-            )
-        }
-
-        if (allUsersExpanded) {
-            items(sessions, key = { "all_${it.id}" }) { session ->
-                SwipeableSessionCard(
-                    session = session,
-                    selected = selectedUserIds.contains(session.id),
-                    onToggleSelection = { checked -> onToggleSelection(session.id, checked) },
-                    onEdit = { onEditUser(session) },
-                    onDelete = { onDeleteUser(session) }
-                )
-            }
-        }
-
-        // 各个课程分组
-        courses.forEach { course ->
-            val courseMembers = sessions.filter { course.memberIds.contains(it.id) }
-            val allSelected = checkedCourseIds.contains(course.id)
-
-            item(key = "header_course_${course.id}") {
-                Spacer(Modifier.height(4.dp))
-                CourseGroupHeader(
-                    course = course,
-                    memberCount = courseMembers.size,
-                    allSelected = allSelected,
-                    onClick = { onEditCourse(course) },
-                    onToggleSelectAll = {
-                        if (allSelected) onDeselectAllInCourse(course) else onSelectAllInCourse(course)
-                    }
-                )
-            }
-        }
-
-        // 添加课程按钮
-        item(key = "add_course_button") {
-            Spacer(Modifier.height(4.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = if (isDark) CanvasPalette.AddCourseSurfaceDark else CanvasPalette.AddCourseSurface,
-                border = BorderStroke(1.dp, if (isDark) CanvasPalette.AddCourseBorderDark else CanvasPalette.AddCourseBorder)
-            ) {
+            if (activeCourse != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClick = onAddCourse)
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                        .padding(horizontal = 20.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Outlined.Add,
+                        Icons.Outlined.FilterAlt,
                         contentDescription = null,
-                        tint = if (isDark) CanvasPalette.PurpleAccentDark else CanvasPalette.PurpleAccent,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(Modifier.width(8.dp))
                     Text(
-                        "新建课程分组",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (isDark) CanvasPalette.PurpleAccentDark else CanvasPalette.PurpleAccent
+                        text = "当前筛选：${activeCourse.name}",
+                        modifier = Modifier.weight(1f).padding(start = 6.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-    }
-}
-
-@Composable
-private fun GroupHeader(
-    title: String,
-    count: Int,
-    icon: ImageVector,
-    expanded: Boolean,
-    onToggleExpanded: () -> Unit,
-    accentColor: Color,
-    allSelected: Boolean,
-    onToggleSelectAll: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = accentColor.copy(alpha = 0.08f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggleExpanded)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(22.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = accentColor,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            GroupCountBadge(count, accentColor)
-            Box(Modifier.width(72.dp), contentAlignment = Alignment.Center) {
-                if (count > 0) {
-                    TextButton(
-                        onClick = onToggleSelectAll,
-                        modifier = Modifier.fillMaxWidth().height(36.dp),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                    ) {
-                        Text(if (allSelected) "取消全选" else "全选", maxLines = 1, softWrap = false)
+                    TextButton(onClick = { editingCourse = activeCourse }) {
+                        Text("编辑分组", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                Icon(
-                    if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                    contentDescription = if (expanded) "收起" else "展开",
-                    tint = accentColor,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
-}
 
-@Composable
-private fun GroupCountBadge(count: Int, accentColor: Color) {
-    Surface(
-        modifier = Modifier.width(40.dp),
-        shape = RoundedCornerShape(50),
-        color = accentColor.copy(alpha = 0.15f)
-    ) {
-        Text(
-            "$count",
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = accentColor,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
-
-@Composable
-private fun CourseGroupHeader(
-    course: Course,
-    memberCount: Int,
-    allSelected: Boolean,
-    onClick: () -> Unit,
-    onToggleSelectAll: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    val accentColor = if (isDark) CanvasPalette.CyanAccentDark else CanvasPalette.CyanAccent
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = accentColor.copy(alpha = 0.08f)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(Icons.Outlined.FolderOpen, contentDescription = null, tint = accentColor, modifier = Modifier.size(22.dp))
-            Text(
-                course.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = accentColor,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Box(Modifier.width(72.dp), contentAlignment = Alignment.Center) {
-                GroupCountBadge(memberCount, accentColor)
-            }
-            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                if (memberCount > 0) {
-                    IconButton(onClick = onToggleSelectAll, modifier = Modifier.size(36.dp)) {
-                        Checkbox(
-                            checked = allSelected,
-                            onCheckedChange = { onToggleSelectAll() },
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-// ==================== TopBar ====================
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun MainScreenTopBar(
-    sessionCount: Int,
-    selectedCount: Int,
-    courseCount: Int,
-    scrollBehavior: TopAppBarScrollBehavior,
-    onImportClick: () -> Unit,
-    onExportClick: () -> Unit,
-    onHistoryClick: () -> Unit,
-    onAboutClick: () -> Unit
-) {
-    val topBarColors = TopAppBarDefaults.largeTopAppBarColors()
-    val containerColor = lerp(
-        topBarColors.containerColor,
-        topBarColors.scrolledContainerColor,
-        scrollBehavior.state.collapsedFraction
-    )
-    Column {
-        androidx.compose.material3.LargeTopAppBar(
-            title = {
-                Text("批量签到", style = MaterialTheme.typography.headlineMedium)
-            },
-            actions = {
-                TopBarActionButton(
-                    icon = Icons.Rounded.ContentPaste,
-                    contentDescription = "剪贴板导入",
-                    iconVerticalOffset =  (0.2).dp,// 导入按钮图标稍微往下移，视觉平衡
-                    iconSize = (20.3).dp, // 导入按钮图标稍微小一点，视觉平衡
-                    onClick = onImportClick
-                )
-                TopBarActionButton(
-                    icon = Icons.Rounded.IosShare,
-                    contentDescription = "导出账号",
-                    iconVerticalOffset =  (-1.2).dp, // 导出按钮图标稍微往上移，视觉平衡
-                    iconSize = (22.2).dp, // 导出按钮图标稍微大一点，视觉平衡
-                    onClick = onExportClick
-                )
-                TopBarActionButton(
-                    icon = Icons.Outlined.History,
-                    contentDescription = "签到历史",
-                    iconSize = 22.dp, // 签到历史按钮稍微大一点，视觉平衡
-                    onClick = onHistoryClick
-                )
-                TopBarActionButton(
-                    icon = Icons.Rounded.Info,
-                    contentDescription = "关于",
-                    iconVerticalOffset = 0.dp,
-                    iconSize = 22.dp, // 关于按钮稍微大一点，视觉平衡
-                    onClick = onAboutClick
-                )
-            },
-            expandedHeight = TopAppBarDefaults.LargeAppBarExpandedHeight - 32.dp,
-            colors = TopAppBarDefaults.largeTopAppBarColors(
-                containerColor = containerColor,
-                scrolledContainerColor = containerColor
-            ),
-            scrollBehavior = scrollBehavior
-        )
-        Surface(color = containerColor) {
-            MainScreenStats(
-                sessionCount,
-                selectedCount,
-                courseCount,
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun MainScreenStats(sessionCount: Int, selectedCount: Int, courseCount: Int, modifier: Modifier = Modifier) {
-    val isDark = isSystemInDarkTheme()
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            "共 $sessionCount 个账号",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false
-        )
-        if (courseCount > 0) {
-            Text(
-                "$courseCount 个课程",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-        if (selectedCount > 0) {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (isDark) CanvasPalette.PurpleAccentContainerDark else CanvasPalette.PurpleAccentContainer,
-                tonalElevation = 0.dp
-            ) {
-                Text(
-                    "已选 $selectedCount 个",
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isDark) CanvasPalette.PurpleAccentMutedDark else CanvasPalette.PurpleAccentMuted,
-                    maxLines = 1,
-                    softWrap = false
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TopBarActionButton(
-    icon: ImageVector,
-    contentDescription: String,
-    iconVerticalOffset: androidx.compose.ui.unit.Dp = 0.dp,
-    iconSize: androidx.compose.ui.unit.Dp = 21.dp,  // 新增图标大小参数
-    onClick: () -> Unit
-) {
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.size(44.dp),
-        colors = IconButtonDefaults.iconButtonColors(
-            contentColor = MaterialTheme.colorScheme.onSurface
-        )
-    ) {
-        Box(
-            modifier = Modifier.size(23.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                icon,
-                contentDescription = contentDescription,
-                modifier = Modifier
-                    .size(iconSize)
-                    .offset(y = iconVerticalOffset)
-            )
-        }
-    }
-}
-
-// ==================== 添加菜单 ====================
-
-@Composable
-private fun AddUserMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onOAuthAdd: () -> Unit,
-    onManualAdd: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = Modifier.background(Color.Transparent)
-    ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            shadowElevation = 12.dp,
-            modifier = Modifier.padding(4.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .width(240.dp)
-                    .padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                AddMenuOption(
-                    icon = Icons.Outlined.PhoneIphone,
-                    title = "在线登录添加",
-                    description = "自动捕获认证信息",
-                    accent = if (isDark) CanvasPalette.PurpleAccentDark else CanvasPalette.PurpleAccent,
-                    onClick = {
-                        onOAuthAdd()
-                        onDismiss()
-                    }
-                )
-                AddMenuOption(
-                    icon = Icons.Outlined.Computer,
-                    title = "手动录入 Cookies",
-                    description = "适合已有认证信息的账号",
-                    accent = if (isDark) CanvasPalette.CyanAccentDark else CanvasPalette.CyanAccent,
-                    onClick = {
-                        onManualAdd()
-                        onDismiss()
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AddMenuOption(
-    icon: ImageVector,
-    title: String,
-    description: String,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(accent.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = accent)
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-// ==================== 用户卡片 ====================
-
-@Composable
-private fun SwipeableSessionCard(
-    session: UserSession,
-    selected: Boolean,
-    onToggleSelection: (Boolean) -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    val density = LocalDensity.current
-    val swipeWidth = 96.dp
-    val swipeWidthPx = with(density) { swipeWidth.toPx() }
-    var offsetPx by remember { mutableFloatStateOf(0f) }
-    val statusInfo = SessionStatusInfo(session)
-    val borderStroke = if (selected) {
-        BorderStroke(2.dp, if (isDark) CanvasPalette.PurpleBorderSelectedDark else CanvasPalette.PurpleBorderSelected)
-    } else {
-        BorderStroke(1.dp, if (isDark) CanvasPalette.CardBorderDefaultDark else CanvasPalette.CardBorderDefault)
-    }
-    val surfaceColor = MaterialTheme.colorScheme.surface
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(end = 16.dp),
-            contentAlignment = Alignment.CenterEnd
-        ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier
-                    .width(swipeWidth)
-                    .fillMaxHeight()
-                    .defaultMinSize(minHeight = 64.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable {
-                            offsetPx = 0f
-                            onDelete()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = "删除",
-                            tint = MaterialTheme.colorScheme.onError
-                        )
-                        Text(
-                            text = "删除",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onError
-                        )
-                    }
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .offset { IntOffset(offsetPx.toInt(), 0) }
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            val threshold = swipeWidthPx / 2
-                            offsetPx = if (abs(offsetPx) > threshold) -swipeWidthPx else 0f
-                        },
-                        onHorizontalDrag = { _, dragAmount ->
-                            val newOffset = (offsetPx + dragAmount).coerceIn(-swipeWidthPx, 0f)
-                            offsetPx = newOffset
-                        }
-                    )
-                }
-                .clip(RoundedCornerShape(28.dp)),
-            shape = RoundedCornerShape(30.dp),
-            tonalElevation = if (selected) 4.dp else 1.dp,
-            shadowElevation = if (selected) 10.dp else 2.dp,
-            color = surfaceColor,
-            border = borderStroke
-        ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { onEdit() }
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                SessionAvatar(name = session.displayName)
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = session.displayName,
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Switch(checked = selected, onCheckedChange = onToggleSelection)
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    SessionStatusLabel(statusInfo)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SessionAvatar(name: String) {
-    val isDark = isSystemInDarkTheme()
-    val initials = remember(name) { initialFor(name) }
-    val style = remember(name, isDark) {
-        val styles = if (isDark) avatarStylesDark else avatarStyles
-        styles[(name.hashCode().absoluteValue) % styles.size]
-    }
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(style.background),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = initials,
-            style = MaterialTheme.typography.titleMedium,
-            color = style.foreground
-        )
-    }
-}
-
-@Composable
-private fun SessionStatusLabel(statusInfo: SessionStatusUi) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        statusInfo.dotColor?.let { dot ->
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(dot)
-            )
-        }
-        Text(
-            text = statusInfo.text,
-            style = MaterialTheme.typography.bodySmall,
-            color = statusInfo.color
-        )
-    }
-}
-
-@Composable
-private fun SessionStatusInfo(session: UserSession): SessionStatusUi {
-    val isDark = isSystemInDarkTheme()
-    return if (session.accessToken.isNullOrEmpty()) {
-        SessionStatusUi(
-            text = "等待手动验证",
-            color = if (isDark) CanvasPalette.WarningOrangeDark else CanvasPalette.WarningOrange,
-            dotColor = if (isDark) CanvasPalette.WarningOrangeDark else CanvasPalette.WarningOrange
-        )
-    } else {
-        SessionStatusUi(
-            text = "已保存认证信息",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            dotColor = null
-        )
-    }
-}
-
-private data class SessionStatusUi(
-    val text: String,
-    val color: Color,
-    val dotColor: Color?
-)
-
-private fun initialFor(name: String): String {
-    val trimmed = name.trim()
-    if (trimmed.isEmpty()) return "?"
-    return trimmed.first().toString().uppercase(Locale.getDefault())
-}
-
-private data class AvatarStyle(val background: Color, val foreground: Color)
-
-private val avatarStyles = listOf(
-    AvatarStyle(Color(0xFFE6DEFF), Color(0xFF6A49FF)),
-    AvatarStyle(Color(0xFFFCE1EF), Color(0xFFD23C7B)),
-    AvatarStyle(Color(0xFFFFE4D6), Color(0xFFC05B29)),
-    AvatarStyle(Color(0xFFE1F6F3), Color(0xFF1E8A78)),
-    AvatarStyle(Color(0xFFE0ECFF), Color(0xFF1E5BB8)),
-    AvatarStyle(Color(0xFFF7E5FF), Color(0xFF8A32B8))
-)
-
-private val avatarStylesDark = listOf(
-    AvatarStyle(Color(0xFF2D2155), Color(0xFFB49AFF)),
-    AvatarStyle(Color(0xFF4A1535), Color(0xFFFF8EC7)),
-    AvatarStyle(Color(0xFF4A2210), Color(0xFFFFA07A)),
-    AvatarStyle(Color(0xFF0D3330), Color(0xFF5CE0D0)),
-    AvatarStyle(Color(0xFF0D2240), Color(0xFF6DA9FF)),
-    AvatarStyle(Color(0xFF351545), Color(0xFFCC88EE))
-)
-
-// ==================== 底部栏 ====================
-
-@Composable
-private fun FloatingDock(
-    selectedCount: Int,
-    onAdd: () -> Unit,
-    onScan: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    val scanEnabled = selectedCount > 0
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(40.dp),
-            color = if (isDark) CanvasPalette.DockSurfaceDark else CanvasPalette.DockSurface,
-            tonalElevation = 8.dp,
-            shadowElevation = 12.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DockButton(
+                Text(
+                    text = "已选 ${selectedUserIds.size} 人 · 共 ${sessions.size} 个账号",
                     modifier = Modifier.weight(1f),
-                    label = "添加账号",
-                    icon = Icons.Outlined.Add,
-                    onClick = onAdd
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                GradientDockButton(
-                    modifier = Modifier.weight(1f),
-                    enabled = scanEnabled,
-                    label = if (selectedCount == 0) "一键签到" else "一键签到（$selectedCount）",
-                    onClick = onScan
-                )
+                if (visibleSessions.isNotEmpty()) {
+                    val visibleIds = visibleSessions.map { it.id }.toSet()
+                    val allSelected = visibleIds.all { it in selectedUserIds }
+                    TextButton(onClick = { selectAllVisible() }) {
+                        Text(if (allSelected) "取消全选" else "全选", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+
+            if (busyImport || busyVerifyIds.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text(
+                        text = if (busyImport) "正在验证并导入剪贴板账号…" else "正在验证 ${busyVerifyIds.size} 个账号凭据…",
+                        modifier = Modifier.padding(start = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            when {
+                sessions.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyStatePanel(
+                            icon = Icons.Outlined.People,
+                            title = "还没有账号",
+                            subtitle = "添加账号后，扫一次课堂二维码即可批量完成多人签到。\n凭据仅保存在本机。",
+                            primaryActionLabel = "在线登录添加",
+                            onPrimaryAction = onAddUser,
+                            secondaryActionLabel = "手动录入 Cookie",
+                            onSecondaryAction = { addingManual = true }
+                        )
+                    }
+                }
+                visibleSessions.isEmpty() -> {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        EmptyStatePanel(
+                            icon = Icons.Outlined.FilterAlt,
+                            title = "该分组暂无成员",
+                            subtitle = "编辑分组添加成员，或切换到「全部」选择账号",
+                            primaryActionLabel = "编辑分组",
+                            onPrimaryAction = { editingCourse = activeCourse },
+                            secondaryActionLabel = "查看全部人员",
+                            onSecondaryAction = { activeCourseId = null }
+                        )
+                    }
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(visibleSessions, key = { it.id }) { session ->
+                            val isSelected = session.id in selectedUserIds
+                            val (namePart, studentIdPart) = splitDisplayName(session.displayName)
+                            val studentLabel = studentIdPart ?: session.studentId
+                            val (tone, statusText) = when {
+                                session.credentialStatus == CredentialStatus.VALID ->
+                                    StatusTone.Success to "凭据已验证"
+                                session.credentialStatus == CredentialStatus.INVALID ->
+                                    StatusTone.Danger to "凭据已失效"
+                                session.accessToken.isNullOrBlank() ->
+                                    StatusTone.Warning to "缺少凭据"
+                                else -> StatusTone.Neutral to "已保存凭据 · 未验证"
+                            }
+                            var itemMenu by remember { mutableStateOf(false) }
+
+                            AppCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                selected = isSelected,
+                                onClick = { toggleSession(session.id) }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AppAvatar(name = namePart)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = namePart,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (!studentLabel.isNullOrBlank()) {
+                                            Text(
+                                                text = "学号 $studentLabel",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Spacer(Modifier.height(6.dp))
+                                        StatusBadge(
+                                            text = if (session.id in busyVerifyIds) "正在验证…" else statusText,
+                                            tone = if (session.id in busyVerifyIds) StatusTone.Neutral else tone,
+                                            showLoading = session.id in busyVerifyIds
+                                        )
+                                    }
+                                    Spacer(Modifier.width(4.dp))
+                                    Checkbox(
+                                        checked = isSelected,
+                                        onCheckedChange = { toggleSession(session.id) }
+                                    )
+                                    Box {
+                                        IconButton(onClick = { itemMenu = true }, modifier = Modifier.size(32.dp)) {
+                                            Icon(
+                                                Icons.Outlined.MoreVert,
+                                                contentDescription = "账号操作",
+                                                modifier = Modifier.size(18.dp),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        DropdownMenu(expanded = itemMenu, onDismissRequest = { itemMenu = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text("编辑资料") },
+                                                leadingIcon = {
+                                                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                },
+                                                onClick = { itemMenu = false; editingSession = session }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("验证凭据") },
+                                                leadingIcon = {
+                                                    Icon(Icons.Outlined.VerifiedUser, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                },
+                                                onClick = { itemMenu = false; scope.launch { verifyOne(session) } }
+                                            )
+                                            if (session.credentialStatus == CredentialStatus.INVALID || session.accessToken.isNullOrBlank()) {
+                                                DropdownMenuItem(
+                                                    text = { Text("重新登录获取凭据") },
+                                                    leadingIcon = {
+                                                        Icon(Icons.Outlined.PhoneIphone, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                    },
+                                                    onClick = { itemMenu = false; onAddUser() }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
-}
 
-@Composable
-private fun DockButton(
-    modifier: Modifier = Modifier,
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(28.dp),
-        color = if (isDark) CanvasPalette.DockButtonSurfaceDark else CanvasPalette.DockButtonSurface,
-        tonalElevation = 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = if (isDark) CanvasPalette.DockButtonTextDark else CanvasPalette.DockButtonText)
-            Spacer(Modifier.width(6.dp))
-            Text(
-                label,
-                color = if (isDark) CanvasPalette.DockButtonTextDark else CanvasPalette.DockButtonText,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
+    if (addingManual) {
+        AlertDialog(
+            onDismissRequest = { if (!manualSaving) addingManual = false },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("手动录入 Cookie") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "粘贴 Canvas 的 Cookie 字符串（需包含 _canvas_middle_session），保存前会自动联网验证。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = manualCookie,
+                        onValueChange = { manualCookie = it; manualError = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        minLines = 3,
+                        maxLines = 6,
+                        placeholder = { Text("_canvas_middle_session=...") },
+                        enabled = !manualSaving
+                    )
+                    if (manualError != null) {
+                        Text(manualError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !manualSaving && manualCookie.isNotBlank(),
+                    onClick = {
+                        manualSaving = true
+                        manualError = null
+                        scope.launch {
+                            try {
+                                when (val result = CredentialVerifier.verifyDetailed(manualCookie)) {
+                                    is VerificationResult.Verified -> {
+                                        val saved = repository.addOrUpdateSession(
+                                            result.account.displayName,
+                                            OAuth2Tokens(accessToken = manualCookie.trim()),
+                                            result.account.studentId
+                                        )
+                                        repository.updateCredentialStatus(saved.id, CredentialStatus.VALID)
+                                        refreshData()
+                                        addingManual = false
+                                        manualCookie = ""
+                                        snackbarHostState.showSnackbar("已添加并验证：${result.account.name}")
+                                    }
+                                    VerificationResult.Invalid ->
+                                        manualError = "凭据无效或已过期，请检查 Cookie 内容"
+                                    VerificationResult.NetworkError ->
+                                        manualError = "网络请求失败，请检查网络后重试"
+                                }
+                            } finally {
+                                manualSaving = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (manualSaving) "验证中…" else "验证并保存")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !manualSaving, onClick = { addingManual = false }) { Text("取消") }
+            }
+        )
+    }
+
+    editingSession?.let { target ->
+        SessionEditDialog(
+            session = target,
+            courses = courses,
+            repository = repository,
+            onDismiss = { editingSession = null },
+            onRequestDelete = { confirmDeleteSession = target },
+            onSaved = {
+                scope.launch { refreshData() }
+                editingSession = null
+            }
+        )
+    }
+
+    confirmDeleteSession?.let { target ->
+        AlertDialog(
+            onDismissRequest = { confirmDeleteSession = null },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("删除账号？") },
+            text = { Text("将删除「${target.displayName}」的本地凭据，并移出其所在的所有课程分组。此操作不可撤销。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            repository.removeSession(target.id)
+                            repository.getAllCourses().forEach { course ->
+                                if (target.id in course.memberIds) {
+                                    repository.updateCourse(course.copy(memberIds = course.memberIds - target.id))
+                                }
+                            }
+                            selectedUserIds = selectedUserIds - target.id
+                            refreshData()
+                            confirmDeleteSession = null
+                            editingSession = null
+                            snackbarHostState.showSnackbar("已删除 ${target.displayName}")
+                        }
+                    }
+                ) { Text("删除", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteSession = null }) { Text("取消") }
+            }
+        )
+    }
+
+    if (showAddCourse) {
+        CourseEditDialog(
+            initialCourse = null,
+            sessions = sessions,
+            onDismiss = { showAddCourse = false },
+            onConfirm = { name, members ->
+                scope.launch {
+                    val created = repository.addCourse(name)
+                    if (members.isNotEmpty()) repository.updateCourse(created.copy(memberIds = members))
+                    refreshData()
+                    activeCourseId = created.id
+                    showAddCourse = false
+                }
+            },
+            onDelete = null
+        )
+    }
+
+    editingCourse?.let { target ->
+        CourseEditDialog(
+            initialCourse = target,
+            sessions = sessions,
+            onDismiss = { editingCourse = null },
+            onConfirm = { name, members ->
+                scope.launch {
+                    repository.updateCourse(target.copy(name = name, memberIds = members))
+                    refreshData()
+                    editingCourse = null
+                }
+            },
+            onDelete = { confirmDeleteCourse = target }
+        )
+    }
+
+    confirmDeleteCourse?.let { target ->
+        AlertDialog(
+            onDismissRequest = { confirmDeleteCourse = null },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("删除课程分组？") },
+            text = { Text("仅删除分组「${target.name}」，不会删除组内的账号。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            repository.removeCourse(target.id)
+                            if (activeCourseId == target.id) activeCourseId = null
+                            refreshData()
+                            confirmDeleteCourse = null
+                            editingCourse = null
+                        }
+                    }
+                ) { Text("删除分组", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteCourse = null }) { Text("取消") }
+            }
+        )
     }
 }
 
 @Composable
-private fun GradientDockButton(
-    modifier: Modifier = Modifier,
-    enabled: Boolean,
-    label: String,
-    onClick: () -> Unit
-) {
-    val isDark = isSystemInDarkTheme()
-    val gradientColors = if (enabled) {
-        if (isDark) listOf(CanvasPalette.PurpleGradientStartDark, CanvasPalette.PurpleGradientEndDark)
-        else listOf(CanvasPalette.PurpleGradientStart, CanvasPalette.PurpleGradientEnd)
-    } else {
-        if (isDark) listOf(CanvasPalette.GradientDisabledDark, CanvasPalette.GradientDisabledDark)
-        else listOf(CanvasPalette.GradientDisabled, CanvasPalette.GradientDisabled)
-    }
-    val contentColor = if (enabled) Color.White else {
-        if (isDark) CanvasPalette.GradientDisabledTextDark else CanvasPalette.GradientDisabledText
-    }
-    BoxWithConstraints(
-        modifier = modifier
-            .clip(RoundedCornerShape(32.dp))
-            .background(Brush.horizontalGradient(gradientColors))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp)
-            .height(54.dp)
-    ) {
-        val labelStyle = MaterialTheme.typography.titleSmall
-        val textWidth = rememberTextMeasurer().measure(
-            text = label,
-            style = labelStyle,
-            maxLines = 1,
-            softWrap = false
-        ).size.width
-        val availableTextWidth = with(LocalDensity.current) { (maxWidth - 24.dp).toPx() }
-        val fontScale = minOf(1f, availableTextWidth / textWidth)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Outlined.QrCodeScanner, contentDescription = null, tint = contentColor, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(
-                label,
-                color = contentColor,
-                style = labelStyle.copy(fontSize = labelStyle.fontSize * fontScale),
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
+private fun CourseFilterChip(selected: Boolean, label: String, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        shape = RoundedCornerShape(10.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outline,
+            selectedBorderColor = MaterialTheme.colorScheme.primary
+        )
+    )
 }
 
-// ==================== 对话框 ====================
-
 @Composable
-private fun EditingDialogWithCourses(
-    editingSession: UserSession?,
-    editDisplayName: String,
-    editAccessToken: String,
-    editUserCourseIds: Set<String>,
+private fun SessionEditDialog(
+    session: UserSession,
     courses: List<Course>,
-    onDisplayNameChange: (String) -> Unit,
-    onAccessTokenChange: (String) -> Unit,
-    onCourseToggle: (String, Boolean) -> Unit,
+    repository: SessionRepository,
     onDismiss: () -> Unit,
-    onSave: (UserSession) -> Unit
+    onRequestDelete: () -> Unit,
+    onSaved: () -> Unit
 ) {
-    if (editingSession == null) return
-    val courseListScroll = rememberScrollState()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onSave(editingSession) }) { Text("保存") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text("编辑用户信息") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = editDisplayName,
-                    onValueChange = onDisplayNameChange,
-                    label = { Text("用户昵称") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = editAccessToken,
-                    onValueChange = onAccessTokenChange,
-                    label = { Text("认证信息") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    maxLines = 6
-                )
-                if (courses.isNotEmpty()) {
-                    Text(
-                        "所属课程",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                            .verticalScroll(courseListScroll)
-                    ) {
-                        courses.forEach { course ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onCourseToggle(course.id, !editUserCourseIds.contains(course.id)) }
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = editUserCourseIds.contains(course.id),
-                                    onCheckedChange = { checked -> onCourseToggle(course.id, checked) }
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(course.name, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    )
-}
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(session.displayName) }
+    var cookie by remember { mutableStateOf(session.accessToken.orEmpty()) }
+    var selectedCourses by remember { mutableStateOf(courses.filter { session.id in it.memberIds }.map { it.id }.toSet()) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
-@Composable
-private fun AddUserDialog(
-    visible: Boolean,
-    accessToken: String,
-    onAccessTokenChange: (String) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    if (!visible) return
     AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onConfirm) { Text("添加") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text("手动录入 Cookies") },
+        onDismissRequest = { if (!saving) onDismiss() },
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("编辑账号") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("验证后自动使用姓名和学号命名")
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
-                    value = accessToken,
-                    onValueChange = onAccessTokenChange,
-                    label = { Text("认证信息 (Cookies)") },
-                    modifier = Modifier.fillMaxWidth(),
-                    minLines = 3,
-                    maxLines = 6
-                )
-            }
-        }
-    )
-}
-
-@Composable
-private fun AddCourseDialog(
-    visible: Boolean,
-    courseName: String,
-    isCourseNameError: Boolean,
-    selectedMemberIds: Set<String>,
-    allSessions: List<UserSession>,
-    onCourseNameChange: (String) -> Unit,
-    onMemberToggle: (String, Boolean) -> Unit,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit
-) {
-    if (!visible) return
-    val memberListScroll = rememberScrollState()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onConfirm) { Text("创建") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
-        title = { Text("新建课程分组") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = courseName,
-                    onValueChange = onCourseNameChange,
-                    label = { Text("课程名称") },
-                    modifier = Modifier.fillMaxWidth(),
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("显示名称") },
+                    shape = RoundedCornerShape(16.dp),
                     singleLine = true,
-                    isError = isCourseNameError,
-                    supportingText = {
-                        if (isCourseNameError) {
-                            Text("请输入课程名称")
-                        }
-                    }
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !saving
                 )
-                if (allSessions.isNotEmpty()) {
+                OutlinedTextField(
+                    value = cookie,
+                    onValueChange = { cookie = it },
+                    label = { Text("Cookie（修改后保存将重新验证）") },
+                    shape = RoundedCornerShape(16.dp),
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !saving
+                )
+                if (error != null) {
+                    Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+                Text("所属课程分组", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                if (courses.isEmpty()) {
                     Text(
-                        "选择成员",
-                        style = MaterialTheme.typography.titleSmall,
+                        "暂无课程分组，可在主界面点击「+ 新建」创建",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                            .verticalScroll(memberListScroll)
-                    ) {
-                        allSessions.forEach { session ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onMemberToggle(session.id, !selectedMemberIds.contains(session.id)) }
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = selectedMemberIds.contains(session.id),
-                                    onCheckedChange = { checked -> onMemberToggle(session.id, checked) }
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(session.displayName, style = MaterialTheme.typography.bodyMedium)
-                            }
+                } else {
+                    courses.forEach { course ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = course.id in selectedCourses,
+                                onCheckedChange = { checked ->
+                                    selectedCourses = if (checked) selectedCourses + course.id else selectedCourses - course.id
+                                },
+                                enabled = !saving
+                            )
+                            Text(course.name, style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
             }
-        }
-    )
-}
-
-@Composable
-private fun EditCourseDialog(
-    editingCourse: Course?,
-    editCourseName: String,
-    editCourseMemberIds: Set<String>,
-    allSessions: List<UserSession>,
-    onCourseNameChange: (String) -> Unit,
-    onMemberToggle: (String, Boolean) -> Unit,
-    onDismiss: () -> Unit,
-    onDelete: (Course) -> Unit,
-    onSave: (Course) -> Unit
-) {
-    if (editingCourse == null) return
-    val memberListScroll = rememberScrollState()
-    AlertDialog(
-        onDismissRequest = onDismiss,
+        },
         confirmButton = {
-            TextButton(onClick = { onSave(editingCourse) }) { Text("保存") }
+            TextButton(
+                enabled = !saving && name.isNotBlank(),
+                onClick = {
+                    scope.launch {
+                        saving = true
+                        error = null
+                        try {
+                            val newCookie = cookie.trim()
+                            val cookieChanged = newCookie != session.accessToken.orEmpty().trim()
+                            var finalName = name.trim()
+                            var finalStudentId = session.studentId
+                            var status = session.credentialStatus
+                            if (cookieChanged) {
+                                when (val result = CredentialVerifier.verifyDetailed(newCookie)) {
+                                    is VerificationResult.Verified -> {
+                                        status = CredentialStatus.VALID
+                                        if (finalName == session.displayName) finalName = result.account.displayName
+                                        finalStudentId = result.account.studentId
+                                    }
+                                    VerificationResult.Invalid -> {
+                                        error = "新 Cookie 验证失败：凭据无效或已过期"
+                                        return@launch
+                                    }
+                                    VerificationResult.NetworkError -> {
+                                        error = "网络请求失败，无法验证新 Cookie，请稍后重试"
+                                        return@launch
+                                    }
+                                }
+                            }
+                            repository.updateSession(
+                                session.copy(
+                                    displayName = finalName,
+                                    studentId = finalStudentId,
+                                    accessToken = newCookie.ifBlank { null }
+                                )
+                            )
+                            repository.updateCredentialStatus(
+                                session.id,
+                                if (newCookie.isBlank()) CredentialStatus.UNVERIFIED else status
+                            )
+                            val allCourses = repository.getAllCourses()
+                            allCourses.forEach { course ->
+                                val shouldHave = course.id in selectedCourses
+                                val has = session.id in course.memberIds
+                                if (shouldHave != has) {
+                                    val newMembers = if (shouldHave) course.memberIds + session.id else course.memberIds - session.id
+                                    repository.updateCourse(course.copy(memberIds = newMembers.distinct()))
+                                }
+                            }
+                            onSaved()
+                        } finally {
+                            saving = false
+                        }
+                    }
+                }
+            ) { Text(if (saving) "保存中…" else "保存") }
         },
         dismissButton = {
-            Row {
-                TextButton(
-                    onClick = { onDelete(editingCourse) }
-                ) {
-                    Text("删除", color = MaterialTheme.colorScheme.error)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(enabled = !saving, onClick = onRequestDelete) {
+                    Text("删除账号", color = MaterialTheme.colorScheme.error)
                 }
-                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(enabled = !saving, onClick = onDismiss) { Text("取消") }
             }
-        },
-        title = { Text("编辑课程") },
+        }
+    )
+}
+
+@Composable
+private fun CourseEditDialog(
+    initialCourse: Course?,
+    sessions: List<UserSession>,
+    onDismiss: () -> Unit,
+    onConfirm: (String, List<String>) -> Unit,
+    onDelete: (() -> Unit)?
+) {
+    var name by remember { mutableStateOf(initialCourse?.name.orEmpty()) }
+    var members by remember { mutableStateOf(initialCourse?.memberIds?.toSet().orEmpty()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text(if (initialCourse == null) "新建课程分组" else "编辑课程分组") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 OutlinedTextField(
-                    value = editCourseName,
-                    onValueChange = onCourseNameChange,
-                    label = { Text("课程名称") },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("分组名称（如：高等数学）") },
+                    shape = RoundedCornerShape(16.dp),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
-                if (allSessions.isNotEmpty()) {
+                Text("选择成员", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))
+                if (sessions.isEmpty()) {
                     Text(
-                        "选择成员",
-                        style = MaterialTheme.typography.titleSmall,
+                        "还没有账号，可先保存分组再添加成员。",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
-                            .verticalScroll(memberListScroll)
-                    ) {
-                        allSessions.forEach { session ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onMemberToggle(session.id, !editCourseMemberIds.contains(session.id)) }
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Checkbox(
-                                    checked = editCourseMemberIds.contains(session.id),
-                                    onCheckedChange = { checked -> onMemberToggle(session.id, checked) }
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(session.displayName, style = MaterialTheme.typography.bodyMedium)
-                            }
+                } else {
+                    sessions.forEach { session ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = session.id in members,
+                                onCheckedChange = { checked ->
+                                    members = if (checked) members + session.id else members - session.id
+                                }
+                            )
+                            Text(
+                                text = session.displayName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = { onConfirm(name.trim(), members.toList()) }) {
+                Text("保存")
+            }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) { Text("删除分组", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick = onDismiss) { Text("取消") }
             }
         }
     )

@@ -24,7 +24,8 @@ class SessionRepository(private val context: Context) {
                 accessToken = if (o.has("accessToken")) o.getString("accessToken") else null,
                 refreshToken = if (o.has("refreshToken")) o.getString("refreshToken") else null,
                 tokenExpiresAt = if (o.has("tokenExpiresAt")) o.getLong("tokenExpiresAt") else null,
-                lastVerifiedAt = if (o.has("lastVerifiedAt")) o.getLong("lastVerifiedAt") else null
+                                lastVerifiedAt = if (o.has("lastVerifiedAt")) o.getLong("lastVerifiedAt") else null,
+                credentialStatus = o.optString("credentialStatus", CredentialStatus.UNVERIFIED)
             )
         }
         list
@@ -43,7 +44,8 @@ class SessionRepository(private val context: Context) {
                 accessToken = tokens.accessToken,
                 refreshToken = tokens.refreshToken,
                 tokenExpiresAt = System.currentTimeMillis() + (tokens.expiresIn * 1000),
-                lastVerifiedAt = null
+                lastVerifiedAt = if (studentId != null) System.currentTimeMillis() else null,
+                credentialStatus = if (studentId != null) CredentialStatus.VALID else CredentialStatus.UNVERIFIED
             )
         } else {
             existing.copy(
@@ -51,7 +53,8 @@ class SessionRepository(private val context: Context) {
                 studentId = studentId ?: existing.studentId,
                 accessToken = tokens.accessToken,
                 refreshToken = tokens.refreshToken,
-                tokenExpiresAt = System.currentTimeMillis() + (tokens.expiresIn * 1000)
+                tokenExpiresAt = System.currentTimeMillis() + (tokens.expiresIn * 1000),
+                credentialStatus = if (tokens.accessToken != existing.accessToken) CredentialStatus.UNVERIFIED else existing.credentialStatus
             )
         }
         if (existing == null) all.add(session) else all[all.indexOf(existing)] = session
@@ -88,11 +91,38 @@ class SessionRepository(private val context: Context) {
             s.refreshToken?.let { o.put("refreshToken", it) }
             s.tokenExpiresAt?.let { o.put("tokenExpiresAt", it) }
             s.lastVerifiedAt?.let { o.put("lastVerifiedAt", it) }
+            o.put("credentialStatus", s.credentialStatus)
             arr.put(o)
         }
         prefs.edit().putString(KEY, arr.toString()).apply()
     }
 
+    suspend fun updateCredentialStatus(id: String, status: String) = withContext(Dispatchers.IO) {
+        val all = getAllSessions().toMutableList()
+        val index = all.indexOfFirst { it.id == id }
+        if (index != -1) {
+            all[index] = all[index].copy(
+                credentialStatus = status,
+                lastVerifiedAt = System.currentTimeMillis()
+            )
+            saveAll(all)
+        }
+    }
+
+    suspend fun markVerifiedBySession(sessionId: String, verifiedAccount: VerifiedAccount? = null) = withContext(Dispatchers.IO) {
+        val all = getAllSessions().toMutableList()
+        val index = all.indexOfFirst { it.id == sessionId }
+        if (index != -1) {
+            val old = all[index]
+            all[index] = old.copy(
+                credentialStatus = CredentialStatus.VALID,
+                lastVerifiedAt = System.currentTimeMillis(),
+                displayName = verifiedAccount?.displayName ?: old.displayName,
+                studentId = verifiedAccount?.studentId ?: old.studentId
+            )
+            saveAll(all)
+        }
+    }
     fun isTokenValid(session: UserSession): Boolean {
         return session.accessToken != null && 
                (session.tokenExpiresAt == null || session.tokenExpiresAt > System.currentTimeMillis())

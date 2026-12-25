@@ -7,17 +7,24 @@ data class UserSession(
     val accessToken: String? = null,
     val refreshToken: String? = null,
     val tokenExpiresAt: Long? = null,
-    val lastVerifiedAt: Long? = null
+    val lastVerifiedAt: Long? = null,
+    val credentialStatus: String = CredentialStatus.UNVERIFIED
 )
+
+object CredentialStatus {
+    const val UNVERIFIED = "unverified"
+    const val VALID = "valid"
+    const val INVALID = "invalid"
+}
 
 data class ScanResult(
     val url: String
 )
 
 data class OAuth2Tokens(
-    val accessToken: String?,
-    val refreshToken: String?,
-    val expiresIn: Long,
+    val accessToken: String? = null,
+    val refreshToken: String? = null,
+    val expiresIn: Long = 3600L,
     val tokenType: String = "Bearer"
 )
 
