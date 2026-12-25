@@ -29,6 +29,7 @@
 
 - 应用 ID / 包名：`com.huizhi.tongji_canvas`
 - 由于包名已变更，本二改版会作为**独立的新应用**安装，不会覆盖原项目（`com.mln.tongji_canvas`）的安装与本地账号数据。如需迁移账号，可在原应用右上角导出到剪贴板，再到新应用内通过「剪贴板导入」导入。
+- **Release 打包**：Release 包已开启 R8 全量代码与资源裁剪，并仅输出 `arm64-v8a` / `armeabi-v7a` 真机分包（arm64 包约 10.5 MB）。签名证书位于本地 `keystore/batchtj-release.jks`（密码见本地 `keystore.properties`，均已加入 `.gitignore` 不上传）。后续发版请沿用同一证书签名，才能覆盖安装。
 
 ## 技术栈（Android）
 
@@ -49,6 +50,8 @@
 ```bash
 # Windows
 gradlew.bat assembleDebug
+# 正式包（开启代码/资源裁剪，体积约 10MB）
+gradlew.bat assembleRelease
 
 # macOS / Linux
 ./gradlew assembleDebug

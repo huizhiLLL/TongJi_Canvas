@@ -42,6 +42,8 @@ local.properties
 # Keystore files
 *.jks
 *.keystore
+keystore.properties
+dist/
 
 # Proguard mapping files
 proguard/

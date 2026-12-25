@@ -1,9 +1,16 @@
 
 
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
 
 android {
@@ -20,13 +27,24 @@ android {
 
     }
 
-    // 启用 ABI 分包
+    // 仅打真机主流架构分包，不再输出 4 架构合体包与模拟器 x86 包
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a","armeabi-v7a","x86")//,)//"armeabi-v7a","x86"
-            isUniversalApk = true // 不生成包含所有ABI的通用APK
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
         }
     }
 
@@ -34,6 +52,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -90,9 +109,6 @@ dependencies {
     
     // OkHttp for network requests
     implementation(libs.okhttp)
-    
-    // Coil for image loading
-    implementation(libs.coil.compose)
     
     // Debug tools (only in debug builds)
     debugImplementation(libs.androidx.compose.ui.tooling)
