@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.mln.tongji_canvas"
+    namespace = "com.huizhi.tongji_canvas"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mln.tongji_canvas"
+        applicationId = "com.huizhi.tongji_canvas"
         minSdk = 28
         targetSdk = 36
         versionCode = 20261026

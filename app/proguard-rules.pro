@@ -8,6 +8,6 @@
 # Add highly-targeted keep rules only when you hit runtime reflection issues.
 
 # If WebView JavaScript interfaces are used, keep only exposed JS methods.
-#-keepclassmembers class com.mln.tongji_canvas.** {
+#-keepclassmembers class com.huizhi.tongji_canvas.** {
 #    @android.webkit.JavascriptInterface <methods>;
 #}
