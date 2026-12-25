@@ -4,6 +4,13 @@
 
 > 基于 [mmmlllnnn/TongJi_Canvas](https://github.com/mmmlllnnn/TongJi_Canvas) 修改，感谢原作者及贡献者。仅保留 Android 端（移除 iOS 源码与构建工作流），包名改为 `com.huizhi.tongji_canvas`。
 
+## 界面预览
+
+<p align="center">
+  <img src="docs/images/home.jpg" width="320" alt="主页" />
+  <img src="docs/images/login.jpg" width="320" alt="添加账号" />
+</p>
+
 ## 改动要点
 
 - 统一学术蓝主题、卡片与状态色规范，适配深色模式。

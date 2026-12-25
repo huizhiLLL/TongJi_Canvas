@@ -21,8 +21,8 @@ android {
         applicationId = "com.huizhi.tongji_canvas"
         minSdk = 28
         targetSdk = 36
-        versionCode = 20261225
-        versionName = "3.3.1"
+        versionCode = 20261226
+        versionName = "3.3.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     }
