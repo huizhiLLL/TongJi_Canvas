@@ -3,37 +3,30 @@ package com.huizhi.tongji_canvas.ui
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,23 +35,33 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.huizhi.tongji_canvas.data.CredentialStatus
 import com.huizhi.tongji_canvas.data.SessionRepository
 import com.huizhi.tongji_canvas.data.SignHistoryStore
 import com.huizhi.tongji_canvas.data.SignInClient
 import com.huizhi.tongji_canvas.data.SignResult
 import com.huizhi.tongji_canvas.data.SignStatus
 import com.huizhi.tongji_canvas.data.UserSession
-import com.huizhi.tongji_canvas.ui.theme.CanvasPalette
+import com.huizhi.tongji_canvas.ui.components.AppCard
+import com.huizhi.tongji_canvas.ui.components.AppPrimaryButton
+import com.huizhi.tongji_canvas.ui.components.AppScaffold
+import com.huizhi.tongji_canvas.ui.components.AppSecondaryButton
+import com.huizhi.tongji_canvas.ui.components.AppTopBar
+import com.huizhi.tongji_canvas.ui.components.SignProgressBar
+import com.huizhi.tongji_canvas.ui.components.StatusBadge
+import com.huizhi.tongji_canvas.ui.components.StatusTone
+import com.huizhi.tongji_canvas.ui.components.signStatusPresentation
+import com.huizhi.tongji_canvas.ui.components.splitDisplayName
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -67,26 +70,34 @@ import kotlinx.coroutines.launch
 fun BatchSignScreen(
     repository: SessionRepository,
     targetUrl: String,
-    selectedUserIds: Set<String> = emptySet()
+    selectedUserIds: Set<String> = emptySet(),
+    onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val history = remember { SignHistoryStore(context) }
     val clipboard = LocalClipboardManager.current
+    val history = remember { SignHistoryStore(context) }
     val results = remember { mutableStateMapOf<String, SignResult>() }
+    val snackbarHostState = remember { SnackbarHostState() }
     var accounts by remember { mutableStateOf<List<UserSession>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
     var scanningAgain by remember { mutableStateOf(false) }
-    var scanError by remember { mutableStateOf<String?>(null) }
     var requestUrl by remember(targetUrl) { mutableStateOf(targetUrl) }
 
     suspend fun sign(url: String, targets: List<UserSession>) {
+        if (targets.isEmpty()) return
         running = true
         requestUrl = url
         targets.forEach { results.remove(it.id) }
         coroutineScope {
             targets.map { account ->
-                launch { results[account.id] = SignInClient.sign(account, url) }
+                launch {
+                    val result = SignInClient.sign(account, url)
+                    results[account.id] = result
+                    if (result.status == SignStatus.CREDENTIAL_EXPIRED) {
+                        repository.updateCredentialStatus(account.id, CredentialStatus.INVALID)
+                    }
+                }
             }.joinAll()
         }
         history.add(url, targets.mapNotNull { account ->
@@ -97,260 +108,261 @@ fun BatchSignScreen(
 
     LaunchedEffect(targetUrl, selectedUserIds) {
         val all = repository.getAllSessions()
-        accounts = if (selectedUserIds.isEmpty()) all else all.filter { it.id in selectedUserIds }
-        sign(targetUrl, accounts)
+        val selected = if (selectedUserIds.isEmpty()) all else all.filter { it.id in selectedUserIds }
+        accounts = selected
+        sign(targetUrl, selected)
     }
 
-    val signed = accounts.count { results[it.id]?.signed == true }
-    val completed = accounts.count { results[it.id] != null }
-    val retryable = accounts.filter { results[it.id]?.retryable == true }
+    BackHandler { onBack() }
 
     if (scanningAgain) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(
-                Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    "重新扫码后补签失败账号",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                OutlinedButton(onClick = { scanningAgain = false }) { Text("取消") }
-            }
-            scanError?.let { Text(it, Modifier.padding(horizontal = 16.dp)) }
-            Box(Modifier.weight(1f)) {
-                EnhancedScannerScreen { freshUrl ->
+        val retryTargets = accounts.filter { results[it.id]?.retryable == true }
+        Box(modifier = Modifier.fillMaxSize()) {
+            EnhancedScannerScreen(
+                onBack = { scanningAgain = false },
+                title = "扫描新二维码补签",
+                subtitle = "将只为失败的 ${retryTargets.size} 个账号重新签到",
+                onDetected = { freshUrl ->
                     if (SignInClient.validTarget(freshUrl)) {
                         scanningAgain = false
-                        scanError = null
-                        scope.launch { sign(freshUrl, retryable) }
+                        scope.launch { sign(freshUrl, retryTargets) }
                     } else {
-                        scanError = "这不是同济 Canvas 签到码，请重新扫描"
+                        scope.launch {
+                            snackbarHostState.showSnackbar("这不是同济 Canvas 签到码，请重新扫描")
+                        }
                     }
                 }
-            }
+            )
+            androidx.compose.material3.SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+            )
         }
         return
     }
 
-    Box(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+    val successOnly = accounts.count { results[it.id]?.status == SignStatus.SUCCESS }
+    val alreadySigned = accounts.count { results[it.id]?.status == SignStatus.ALREADY_SIGNED }
+    val completed = accounts.count { results[it.id] != null }
+    val failedCount = completed - successOnly - alreadySigned
+    val pendingCount = (accounts.size - completed).coerceAtLeast(0)
+    val signedTotal = successOnly + alreadySigned
+    val retryable = accounts.filter { results[it.id]?.retryable == true }
+
+    val sortedAccounts = remember(accounts, results.toMap()) {
+        accounts.sortedBy { account ->
+            val r = results[account.id]
+            val group = if (r == null) 0 else 1
+            val priority = if (r != null) signStatusPresentation(r.status).priority else 0
+            "$group-$priority-${account.displayName}"
+        }
+    }
+
+    AppScaffold(
+        snackbarHostState = snackbarHostState,
+        topBar = {
+            AppTopBar(
+                title = "签到结果",
+                subtitle = if (running) "正在并发请求…" else "本次共 ${accounts.size} 人",
+                onBack = onBack
+            )
+        },
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                when {
+                    running -> AppPrimaryButton(
+                        text = "正在签到…",
+                        onClick = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        loading = true
+                    )
+                    retryable.isNotEmpty() -> AppPrimaryButton(
+                        text = "重新扫码补签 (${retryable.size}人)",
+                        onClick = { scanningAgain = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = Icons.Outlined.QrCodeScanner
+                    )
+                    else -> AppPrimaryButton(
+                        text = "完成",
+                        onClick = onBack,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    ) { innerPadding ->
         Column(
-            Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        Text(
-            "签到结果",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            tonalElevation = 2.dp
-        ) {
-            Column(
-                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    "完成 $completed/${accounts.size} · 成功 $signed · 失败 ${completed - signed}",
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Row(
-                    Modifier.fillMaxWidth().height(6.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+            AppCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (signed > 0) {
-                        Box(Modifier.weight(signed.toFloat()).fillMaxHeight().background(CanvasPalette.Accent))
-                    }
-                    if (completed > signed) {
-                        Box(Modifier.weight((completed - signed).toFloat()).fillMaxHeight().background(MaterialTheme.colorScheme.error))
-                    }
-                    if (accounts.size > completed) {
-                        Box(Modifier.weight((accounts.size - completed).toFloat()).fillMaxHeight())
-                    }
-                }
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        onClick = { clipboard.setText(AnnotatedString(requestUrl)) },
-                        modifier = Modifier.weight(1f).height(36.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        Row(
-                            Modifier.fillMaxSize().padding(horizontal = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                requestUrl,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(
-                                Icons.Outlined.ContentCopy,
-                                contentDescription = "复制链接",
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = "已签到 $signedTotal / ${accounts.size}",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text(
+                            text = buildString {
+                                if (successOnly > 0) append("成功 $successOnly  ")
+                                if (alreadySigned > 0) append("已签过 $alreadySigned  ")
+                                if (failedCount > 0) append("失败 $failedCount")
+                            }.ifBlank { "准备就绪" },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    OutlinedButton(
-                        onClick = {
-                            val summary = buildString {
-                                append("已签到 $signed / ${accounts.size}")
-                                accounts.forEach { account ->
-                                    append("\n${account.displayName}：${results[account.id]?.message ?: "未完成"}")
-                                }
-                            }
-                            clipboard.setText(AnnotatedString(summary))
-                        },
-                        modifier = Modifier.height(36.dp),
-                        enabled = !running && results.isNotEmpty(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-                    ) { Text("复制结果") }
-                }
-            }
-        }
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 88.dp)
-        ) {
-            items(accounts, key = { it.id }) { account ->
-                val result = results[account.id]
-                var expanded by remember(result?.html) { mutableStateOf(false) }
-                val (statusLabel, statusColor, statusIcon) = when {
-                    result == null -> Triple("签到中", MaterialTheme.colorScheme.tertiary, Icons.Outlined.Schedule)
-                    result.signed -> Triple(
-                        if (result.status == SignStatus.ALREADY_SIGNED) "已签到过" else "签到成功",
-                        MaterialTheme.colorScheme.primary,
-                        Icons.Outlined.CheckCircle
+                    SignProgressBar(
+                        successCount = successOnly,
+                        alreadyCount = alreadySigned,
+                        failedCount = failedCount,
+                        pendingCount = pendingCount
                     )
-                    else -> Triple("签到失败", MaterialTheme.colorScheme.error, Icons.Outlined.ErrorOutline)
-                }
-                Surface(
-                    Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(32.dp),
-                    tonalElevation = 2.dp
-                ) {
-                    Column(
-                        Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                account.displayName,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = statusColor.copy(alpha = 0.12f),
-                                contentColor = statusColor
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(statusIcon, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Text(statusLabel, style = MaterialTheme.typography.labelLarge)
-                                }
-                            }
-                        }
-                        if (result != null) {
-                            val html = result.html
-                            Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (!html.isNullOrBlank()) {
-                                    FilledTonalButton(
-                                        onClick = { expanded = !expanded },
-                                        modifier = Modifier.height(32.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Description,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Text(
-                                            if (expanded) "收起详情" else "查看详情",
-                                            modifier = Modifier.padding(start = 4.dp),
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
+                        AppSecondaryButton(
+                            text = "复制链接",
+                            onClick = { clipboard.setText(AnnotatedString(requestUrl)) },
+                            modifier = Modifier.weight(1f),
+                            minHeight = 40,
+                            icon = Icons.Outlined.ContentCopy
+                        )
+                        AppSecondaryButton(
+                            text = "复制结果",
+                            onClick = {
+                                val summary = buildString {
+                                    append("已签到 $signedTotal / ${accounts.size}")
+                                    sortedAccounts.forEach { account ->
+                                        append("\n${account.displayName}：${results[account.id]?.message ?: "未完成"}")
                                     }
                                 }
-                                Text(
-                                    "HTTP ${result.httpCode ?: "-"} · ${result.elapsedMs} ms",
-                                    modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.End
-                                )
-                            }
-                            if (!html.isNullOrBlank()) {
-                                if (expanded) {
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            WebView(ctx).apply {
-                                                settings.javaScriptEnabled = false
-                                                settings.blockNetworkLoads = true
-                                                webViewClient = object : WebViewClient() {
-                                                    override fun shouldOverrideUrlLoading(
-                                                        view: WebView,
-                                                        request: WebResourceRequest
-                                                    ): Boolean = true
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(24.dp)),
-                                        onRelease = { it.destroy() },
-                                        update = { webView ->
-                                            if (webView.tag != html) {
-                                                webView.loadDataWithBaseURL(
-                                                    null, html, "text/html", "UTF-8", null
-                                                )
-                                                webView.tag = html
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                                clipboard.setText(AnnotatedString(summary))
+                            },
+                            modifier = Modifier.weight(1f),
+                            minHeight = 40,
+                            icon = Icons.Outlined.ContentCopy
+                        )
                     }
                 }
             }
-        }
-        }
-        if (!running && retryable.isNotEmpty()) {
-            Button(
-                onClick = { scanningAgain = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp)
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f)
             ) {
-                Icon(
-                    Icons.Outlined.QrCodeScanner,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
-                )
-                Text("重新扫码补签（${retryable.size}）")
+                items(sortedAccounts, key = { it.id }) { account ->
+                    SignResultAccountCard(account = account, result = results[account.id])
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignResultAccountCard(account: UserSession, result: SignResult?) {
+    var expanded by remember(result?.html) { mutableStateOf(false) }
+    val (namePart, studentIdPart) = splitDisplayName(account.displayName)
+    val studentLabel = studentIdPart ?: account.studentId
+
+    AppCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = namePart, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!studentLabel.isNullOrBlank()) {
+                        Text(
+                            text = "学号 $studentLabel",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (result == null) {
+                    StatusBadge(text = "签到中", tone = StatusTone.Neutral, showLoading = true)
+                } else {
+                    val presentation = signStatusPresentation(result.status)
+                    StatusBadge(text = presentation.label, tone = presentation.tone, icon = presentation.icon)
+                }
+            }
+            if (result != null) {
+                if (!result.signed || result.status != SignStatus.SUCCESS) {
+                    Text(
+                        text = result.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = buildString {
+                            result.courseName?.let { append(it).append(" · ") }
+                            append("HTTP ${result.httpCode ?: "-"} · ${result.elapsedMs} ms")
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!result.html.isNullOrBlank()) {
+                        TextButton(onClick = { expanded = !expanded }) {
+                            Text(if (expanded) "收起" else "网页详情", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+                if (expanded && !result.html.isNullOrBlank()) {
+                    val html = result.html
+                    AndroidView(
+                        factory = { ctx ->
+                            WebView(ctx).apply {
+                                settings.javaScriptEnabled = false
+                                settings.blockNetworkLoads = true
+                                webViewClient = object : WebViewClient() {
+                                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(320.dp)
+                            .clip(RoundedCornerShape(12.dp)),
+                        onRelease = { it.destroy() },
+                        update = { webView ->
+                            if (webView.tag != html) {
+                                webView.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+                                webView.tag = html
+                            }
+                        }
+                    )
+                }
             }
         }
     }

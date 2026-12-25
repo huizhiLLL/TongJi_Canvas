@@ -105,30 +105,48 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     composable("scanner?selectedUsers={selectedUsers}") { backStackEntry ->
-                        val selectedUsersParam = backStackEntry.arguments?.getString("selectedUsers")?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
-                        EnhancedScannerScreen { detectedUrl ->
-                            nav.navigate("batchsign?url=" + java.net.URLEncoder.encode(detectedUrl, "UTF-8") + 
-                                "&selectedUsers=" + java.net.URLEncoder.encode(selectedUsersParam, "UTF-8"))
+                        val selectedUsersParam = backStackEntry.arguments?.getString("selectedUsers") ?: ""
+                        EnhancedScannerScreen(
+                            onBack = { nav.popBackStack() }
+                        ) { detectedUrl ->
+                            nav.navigate(
+                                "batchsign?url=" + java.net.URLEncoder.encode(detectedUrl, "UTF-8") +
+                                    "&selectedUsers=" + java.net.URLEncoder.encode(selectedUsersParam, "UTF-8")
+                            ) {
+                                popUpTo("main")
+                            }
                         }
                     }
                     composable("scanner") {
-                        EnhancedScannerScreen { detectedUrl ->
-                            nav.navigate("batchsign?url=" + java.net.URLEncoder.encode(detectedUrl, "UTF-8"))
+                        EnhancedScannerScreen(onBack = { nav.popBackStack() }) { detectedUrl ->
+                            nav.navigate("batchsign?url=" + java.net.URLEncoder.encode(detectedUrl, "UTF-8")) {
+                                popUpTo("main")
+                            }
                         }
                     }
                     composable("batchsign?url={url}&selectedUsers={selectedUsers}") { backStackEntry ->
-                        val url = backStackEntry.arguments?.getString("url")?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
-                        val selectedUsersParam = backStackEntry.arguments?.getString("selectedUsers")?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
+                        val url = backStackEntry.arguments?.getString("url").orEmpty()
+                        val selectedUsersParam = backStackEntry.arguments?.getString("selectedUsers").orEmpty()
                         val selectedUserIds = if (selectedUsersParam.isNotEmpty()) {
                             selectedUsersParam.split(",").toSet()
                         } else {
                             emptySet<String>()
                         }
-                        BatchSignScreen(repository = repository, targetUrl = url, selectedUserIds = selectedUserIds)
+                        BatchSignScreen(
+                            repository = repository,
+                            targetUrl = url,
+                            selectedUserIds = selectedUserIds,
+                            onBack = { nav.popBackStack("main", inclusive = false) }
+                        )
                     }
                     composable("batchsign?url={url}") { backStackEntry ->
-                        val url = backStackEntry.arguments?.getString("url")?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
-                        BatchSignScreen(repository = repository, targetUrl = url, selectedUserIds = emptySet())
+                        val url = backStackEntry.arguments?.getString("url").orEmpty()
+                        BatchSignScreen(
+                            repository = repository,
+                            targetUrl = url,
+                            selectedUserIds = emptySet(),
+                            onBack = { nav.popBackStack("main", inclusive = false) }
+                        )
                     }
                 }
                 AppUpdatePrompt()
