@@ -28,7 +28,15 @@
 - Android SDK 36（最低支持 Android 9.0 / API 28）
 - 仅申请 `CAMERA`（扫码）和 `INTERNET`（登录与签到）权限
 
-在 Android Studio 中直接打开本仓库进行构建和运行（仓库未包含 `gradle-wrapper.jar`，如需命令行构建请先补齐 Gradle Wrapper）。
+在 Android Studio 中直接打开本仓库进行构建和运行，或在命令行执行：
+
+```bash
+# Windows
+gradlew.bat assembleDebug
+
+# macOS / Linux
+./gradlew assembleDebug
+```
 
 ## 隐私与免责声明
 

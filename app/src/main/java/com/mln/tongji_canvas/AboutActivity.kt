@@ -1,10 +1,10 @@
 package com.mln.tongji_canvas
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,38 +32,25 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import com.mln.tongji_canvas.BuildConfig
-import com.mln.tongji_canvas.ui.theme.Canvas_batch_signTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.URL
+import com.mln.tongji_canvas.ui.theme.BatchTJTheme
 
 class AboutActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Canvas_batch_signTheme {
+            BatchTJTheme {
                 AboutScreen(
                     onBackPressed = { finish() }
                 )
@@ -71,32 +59,15 @@ class AboutActivity : ComponentActivity() {
     }
 }
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     onBackPressed: () -> Unit
 ) {
-    var dynamicContent by remember { mutableStateOf("") }
-    var isLoading by remember { mutableStateOf(true) }
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val githubUrl = stringResource(R.string.about_github_url)
-    
-    // 获取动态内容
-    LaunchedEffect(Unit) {
-        try {
-            dynamicContent = withContext(Dispatchers.IO) {
-                URL(context.getString(R.string.about_dynamic_content_url)).readText()
-            }
-        } catch (e: Exception) {
-            println("无法获取动态内容: ${e.message}")
-            dynamicContent = ""
-        } finally {
-            isLoading = false
-        }
-    }
-    
+    val forkGithubUrl = stringResource(R.string.about_fork_github_url)
+    val originGithubUrl = stringResource(R.string.about_origin_github_url)
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -124,7 +95,6 @@ fun AboutScreen(
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            // APP图标、名称和版本号
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -139,7 +109,6 @@ fun AboutScreen(
                         .fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // APP图标
                     Image(
                         painter = painterResource(id = R.drawable.batchtj),
                         contentDescription = stringResource(R.string.about_app_icon_desc),
@@ -163,91 +132,72 @@ fun AboutScreen(
                     )
                 }
             }
-            
-            // 使用说明
+
             Text(
                 text = stringResource(R.string.about_section_about),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
-            
+
             Text(
                 text = stringResource(R.string.about_description),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
-            
+
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            
-            // 开发者信息
+
             Text(
-                text = stringResource(R.string.about_section_developer),
+                text = stringResource(R.string.about_section_credit),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 8.dp)
             )
-            
+
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // 开发者头像
-                    Image(
-                        painter = painterResource(id = R.drawable.developer),
-                        contentDescription = stringResource(R.string.about_developer_avatar_desc),
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = stringResource(R.string.about_developer_name),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(R.string.about_github_label),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            textDecoration = TextDecoration.Underline,
-                            modifier = Modifier.clickable {
-                                uriHandler.openUri(githubUrl)
-                            }
-                        )
-                    }
-                }
-            }
-            
-            // 动态内容
-            if (dynamicContent.isNotEmpty()) {
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
                 ) {
                     Text(
-                        text = dynamicContent,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(16.dp)
+                        text = stringResource(R.string.about_fork_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.about_fork_github_url),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clickable { uriHandler.openUri(forkGithubUrl) }
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.about_origin_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = stringResource(R.string.about_origin_github_url),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textDecoration = TextDecoration.Underline,
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clickable { uriHandler.openUri(originGithubUrl) }
                     )
                 }
             }
-            
-            // 底部留白
+
             Spacer(Modifier.height(32.dp))
         }
     }

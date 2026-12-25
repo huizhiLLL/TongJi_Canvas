@@ -36,12 +36,10 @@ import com.mln.tongji_canvas.data.SessionRepository
 import com.mln.tongji_canvas.data.SignHistoryStore
 import com.mln.tongji_canvas.ui.OAuth2LoginScreen
 import com.mln.tongji_canvas.ui.MainScreen
-import com.mln.tongji_canvas.ui.ScannerScreen
-import com.mln.tongji_canvas.ui.SimpleScannerScreen
 import com.mln.tongji_canvas.ui.EnhancedScannerScreen
 import com.mln.tongji_canvas.ui.BatchSignScreen
 import com.mln.tongji_canvas.ui.SignHistoryScreen
-import com.mln.tongji_canvas.ui.theme.Canvas_batch_signTheme
+import com.mln.tongji_canvas.ui.theme.BatchTJTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,7 +48,7 @@ class MainActivity : ComponentActivity() {
         val repository = SessionRepository(this)
         val history = SignHistoryStore(this)
         setContent {
-            Canvas_batch_signTheme {
+            BatchTJTheme {
                 val nav = rememberNavController()
                 NavHost(navController = nav, startDestination = "main") {
                     composable(

@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "canvas_batch_sign"
+rootProject.name = "BatchTJ"
 include(":app")

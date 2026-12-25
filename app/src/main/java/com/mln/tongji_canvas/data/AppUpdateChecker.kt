@@ -18,9 +18,9 @@ class AppUpdateChecker(context: Context) {
 
     suspend fun check(currentVersionCode: Int): AppUpdate? = withContext(Dispatchers.IO) {
         val request = Request.Builder()
-            .url("https://api.github.com/repos/mmmlllnnn/TongJi_Canvas/releases/latest")
+            .url("https://api.github.com/repos/huizhiLLL/TongJi_Canvas/releases/latest")
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "TongJi-Canvas-Android")
+            .header("User-Agent", "BatchTJ-Android")
             .build()
         try {
             client.newCall(request).execute().use { response ->
