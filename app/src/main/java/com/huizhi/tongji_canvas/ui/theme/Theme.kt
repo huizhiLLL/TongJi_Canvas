@@ -1,48 +1,69 @@
 package com.huizhi.tongji_canvas.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = CanvasPalette.Primary,
+    primary = BrandColors.Blue,
     onPrimary = Color.White,
-    primaryContainer = CanvasPalette.PrimaryMuted,
-    onPrimaryContainer = CanvasPalette.TextPrimary,
-    secondary = CanvasPalette.TextSecondary,
-    onSecondary = CanvasPalette.Snow,
-    tertiary = CanvasPalette.Accent,
-    background = CanvasPalette.Mist,
-    surface = CanvasPalette.Card,
-    surfaceVariant = CanvasPalette.Mist,
-    onSurface = CanvasPalette.TextPrimary,
-    onSurfaceVariant = CanvasPalette.TextSecondary,
-    outline = CanvasPalette.Outline,
-    error = CanvasPalette.Danger,
-    onError = Color.White
+    primaryContainer = BrandColors.BlueContainerLight,
+    onPrimaryContainer = BrandColors.OnBlueContainerLight,
+    secondary = BrandColors.TextSecondaryLight,
+    onSecondary = Color.White,
+    secondaryContainer = BrandColors.SurfaceVariantLight,
+    onSecondaryContainer = BrandColors.TextLight,
+    tertiary = BrandColors.InfoLight,
+    background = BrandColors.BgLight,
+    onBackground = BrandColors.TextLight,
+    surface = BrandColors.CardLight,
+    onSurface = BrandColors.TextLight,
+    surfaceVariant = BrandColors.SurfaceVariantLight,
+    onSurfaceVariant = BrandColors.TextSecondaryLight,
+    outline = BrandColors.BorderLight,
+    outlineVariant = BrandColors.BorderLight,
+    error = BrandColors.DangerLight,
+    onError = Color.White,
+    errorContainer = BrandColors.DangerBgLight,
+    onErrorContainer = BrandColors.DangerLight
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = CanvasPalette.PrimaryDark,
-    onPrimary = Color.White,
-    primaryContainer = CanvasPalette.PrimaryDark.copy(alpha = 0.3f),
-    onPrimaryContainer = Color.White,
-    secondary = CanvasPalette.TextSecondaryDark,
-    onSecondary = CanvasPalette.MidnightSurface,
-    tertiary = CanvasPalette.Accent,
-    background = CanvasPalette.Midnight,
-    surface = CanvasPalette.MidnightSurface,
-    surfaceVariant = CanvasPalette.MidnightCard,
-    onSurface = CanvasPalette.TextPrimaryDark,
-    onSurfaceVariant = CanvasPalette.TextSecondaryDark,
-    outline = CanvasPalette.MidnightOutline,
-    error = CanvasPalette.Danger,
-    onError = Color.White
+    primary = BrandColors.BlueDark,
+    onPrimary = BrandColors.OnBlueDark,
+    primaryContainer = BrandColors.BlueContainerDark,
+    onPrimaryContainer = BrandColors.OnBlueContainerDark,
+    secondary = BrandColors.TextSecondaryDark,
+    onSecondary = BrandColors.BgDark,
+    secondaryContainer = BrandColors.SurfaceVariantDark,
+    onSecondaryContainer = BrandColors.TextDark,
+    tertiary = BrandColors.InfoDark,
+    background = BrandColors.BgDark,
+    onBackground = BrandColors.TextDark,
+    surface = BrandColors.CardDark,
+    onSurface = BrandColors.TextDark,
+    surfaceVariant = BrandColors.SurfaceVariantDark,
+    onSurfaceVariant = BrandColors.TextSecondaryDark,
+    outline = BrandColors.BorderDark,
+    outlineVariant = BrandColors.BorderDark,
+    error = BrandColors.DangerDark,
+    onError = BrandColors.BgDark,
+    errorContainer = BrandColors.DangerBgDark,
+    onErrorContainer = BrandColors.DangerDark
+)
+
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
@@ -50,23 +71,10 @@ fun BatchTJTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val systemUiController = rememberSystemUiController()
-    SideEffect {
-        systemUiController.setStatusBarColor(
-            color = Color.Transparent,
-            darkIcons = !darkTheme
-        )
-        systemUiController.setNavigationBarColor(
-            color = Color.Transparent,
-            darkIcons = !darkTheme,
-            navigationBarContrastEnforced = false
-        )
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         typography = Typography,
+        shapes = AppShapes,
         content = content
     )
 }

@@ -2,82 +2,150 @@ package com.huizhi.tongji_canvas.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-/**
- * Apple-inspired palette with soft neutrals and vibrant accents.
- */
+object BrandColors {
+    val Blue = Color(0xFF1D5BD6)
+    val BlueDark = Color(0xFF7BA7FF)
+    val OnBlueDark = Color(0xFF0B1930)
+    val BlueContainerLight = Color(0xFFE4EEFF)
+    val OnBlueContainerLight = Color(0xFF0F3D91)
+    val BlueContainerDark = Color(0xFF172C52)
+    val OnBlueContainerDark = Color(0xFFC9DBFF)
+
+    val BgLight = Color(0xFFF6F8FC)
+    val BgDark = Color(0xFF0F1218)
+    val CardLight = Color(0xFFFFFFFF)
+    val CardDark = Color(0xFF181D27)
+    val SurfaceVariantLight = Color(0xFFEEF2F8)
+    val SurfaceVariantDark = Color(0xFF212836)
+    val BorderLight = Color(0xFFE2E7F0)
+    val BorderDark = Color(0xFF2A3242)
+
+    val TextLight = Color(0xFF172033)
+    val TextSecondaryLight = Color(0xFF5A6577)
+    val TextDark = Color(0xFFEEF2F8)
+    val TextSecondaryDark = Color(0xFF9AA5B8)
+
+    val SuccessLight = Color(0xFF15803D)
+    val SuccessBgLight = Color(0xFFDCFCE7)
+    val SuccessDark = Color(0xFF4ADE80)
+    val SuccessBgDark = Color(0xFF143322)
+
+    val InfoLight = Color(0xFF0E7490)
+    val InfoBgLight = Color(0xFFCFFAFE)
+    val InfoDark = Color(0xFF22D3EE)
+    val InfoBgDark = Color(0xFF12303A)
+
+    val WarningLight = Color(0xFFB45309)
+    val WarningBgLight = Color(0xFFFEF3C7)
+    val WarningDark = Color(0xFFFBBF24)
+    val WarningBgDark = Color(0xFF35270C)
+
+    val DangerLight = Color(0xFFDC2626)
+    val DangerBgLight = Color(0xFFFEE2E2)
+    val DangerDark = Color(0xFFF87171)
+    val DangerBgDark = Color(0xFF3B1616)
+
+    val NeutralBgDark = Color(0xFF252C3A)
+}
+
+data class SemanticColors(
+    val success: Color,
+    val onSuccessContainer: Color,
+    val successContainer: Color,
+    val info: Color,
+    val infoContainer: Color,
+    val warning: Color,
+    val warningContainer: Color,
+    val danger: Color,
+    val dangerContainer: Color,
+    val neutral: Color,
+    val neutralContainer: Color
+)
+
+fun semanticColors(darkTheme: Boolean): SemanticColors = if (darkTheme) {
+    SemanticColors(
+        success = BrandColors.SuccessDark,
+        onSuccessContainer = BrandColors.SuccessDark,
+        successContainer = BrandColors.SuccessBgDark,
+        info = BrandColors.InfoDark,
+        infoContainer = BrandColors.InfoBgDark,
+        warning = BrandColors.WarningDark,
+        warningContainer = BrandColors.WarningBgDark,
+        danger = BrandColors.DangerDark,
+        dangerContainer = BrandColors.DangerBgDark,
+        neutral = BrandColors.TextSecondaryDark,
+        neutralContainer = BrandColors.NeutralBgDark
+    )
+} else {
+    SemanticColors(
+        success = BrandColors.SuccessLight,
+        onSuccessContainer = BrandColors.SuccessLight,
+        successContainer = BrandColors.SuccessBgLight,
+        info = BrandColors.InfoLight,
+        infoContainer = BrandColors.InfoBgLight,
+        warning = BrandColors.WarningLight,
+        warningContainer = BrandColors.WarningBgLight,
+        danger = BrandColors.DangerLight,
+        dangerContainer = BrandColors.DangerBgLight,
+        neutral = BrandColors.TextSecondaryLight,
+        neutralContainer = BrandColors.SurfaceVariantLight
+    )
+}
+
+@Deprecated("迁移至 MaterialTheme 与语义状态色后移除")
 object CanvasPalette {
-    // Light
-    val Mist = Color(0xFFF5F7FB)
-    val Snow = Color(0xFFFFFFFF)
-    val Card = Color(0xFFFDFEFF)
-    val Outline = Color(0xFFE1E5EF)
-    val TextPrimary = Color(0xFF111526)
-    val TextSecondary = Color(0xFF5D6273)
-
-    val Primary = Color(0xFF0A84FF)
-    val PrimaryMuted = Color(0xFF63AFFF)
-    val Accent = Color(0xFF30D158)
-    val Warning = Color(0xFFFFB02E)
-    val Danger = Color(0xFFFF375F)
-
-    // Dark
-    val Midnight = Color(0xFF05070E)
-    val MidnightSurface = Color(0xFF11131C)
-    val MidnightCard = Color(0xFF1E202A)
-    val MidnightOutline = Color(0xFF2C2F3A)
-    val TextPrimaryDark = Color(0xFFE8EAEE)
-    val TextSecondaryDark = Color(0xFFBCC1CE)
-    val PrimaryDark = Color(0xFF5AC8FF)
-
-    // Brand accents — Light
-    val PurpleAccent = Color(0xFF7C3AED)
-    val PurpleAccentMuted = Color(0xFF5C33CF)
-    val PurpleAccentContainer = Color(0xFFE7E0FF)
-    val PurpleBorderSelected = Color(0xFFB8A2FF)
-    val PurpleGradientStart = Color(0xFF7C3AED)
-    val PurpleGradientEnd = Color(0xFF9333EA)
-    val CyanAccent = Color(0xFF0EA5E9)
-
-    // Brand accents — Dark
-    val PurpleAccentDark = Color(0xFF9F67FF)
-    val PurpleAccentMutedDark = Color(0xFFCFBCFF)
-    val PurpleAccentContainerDark = Color(0xFF3D1D78)
-    val PurpleBorderSelectedDark = Color(0xFF9F67FF)
-    val PurpleGradientStartDark = Color(0xFF9F67FF)
-    val PurpleGradientEndDark = Color(0xFFB06CFF)
-    val CyanAccentDark = Color(0xFF38BDF8)
-
-    // Gradient stops — Light
-    val GradientMid = Color(0xFFE9EDFF)
-    val GradientEnd = Color(0xFFDDE4FF)
-
-    // Gradient stops — Dark
-    val GradientMidDark = Color(0xFF0A0D1A)
-    val GradientEndDark = Color(0xFF0D1020)
-
-    // Surface tints — Light
-    val AddCourseSurface = Color(0xFFF0F0FF)
-    val AddCourseBorder = Color(0xFFE0E0F0)
-    val DockSurface = Color(0xFFF9FAFF)
-    val DockButtonSurface = Color(0xFFF1F5F9)
-    val DockButtonText = Color(0xFF475569)
-    val GradientDisabled = Color(0xFFD7DDED)
-    val GradientDisabledText = Color(0xFF94A3B8)
-    val CardBorderDefault = Color(0xFFE6E8F2)
-
-    // Surface tints — Dark
-    val AddCourseSurfaceDark = Color(0xFF1A1A2E)
-    val AddCourseBorderDark = Color(0xFF2C2F3A)
-    val DockSurfaceDark = Color(0xFF11131C)
-    val DockButtonSurfaceDark = Color(0xFF1E202A)
-    val DockButtonTextDark = Color(0xFF94A3B8)
-    val GradientDisabledDark = Color(0xFF2C2F3A)
-    val GradientDisabledTextDark = Color(0xFF64748B)
-    val CardBorderDefaultDark = Color(0xFF2C2F3A)
-
-    // Status — Light
-    val WarningOrange = Color(0xFFF97316)
-
-    // Status — Dark
-    val WarningOrangeDark = Color(0xFFFB923C)
+    val Mist = BrandColors.BgLight
+    val Snow = BrandColors.CardLight
+    val Card = BrandColors.CardLight
+    val Outline = BrandColors.BorderLight
+    val TextPrimary = BrandColors.TextLight
+    val TextSecondary = BrandColors.TextSecondaryLight
+    val Primary = BrandColors.Blue
+    val PrimaryMuted = BrandColors.Blue
+    val Accent = BrandColors.SuccessLight
+    val Warning = BrandColors.WarningLight
+    val Danger = BrandColors.DangerLight
+    val Midnight = BrandColors.BgDark
+    val MidnightSurface = BrandColors.CardDark
+    val MidnightCard = BrandColors.SurfaceVariantDark
+    val MidnightOutline = BrandColors.BorderDark
+    val TextPrimaryDark = BrandColors.TextDark
+    val TextSecondaryDark = BrandColors.TextSecondaryDark
+    val PrimaryDark = BrandColors.BlueDark
+    val PurpleAccent = BrandColors.Blue
+    val PurpleAccentMuted = BrandColors.OnBlueContainerLight
+    val PurpleAccentContainer = BrandColors.BlueContainerLight
+    val PurpleBorderSelected = BrandColors.Blue
+    val PurpleGradientStart = BrandColors.Blue
+    val PurpleGradientEnd = BrandColors.Blue
+    val CyanAccent = BrandColors.Blue
+    val PurpleAccentDark = BrandColors.BlueDark
+    val PurpleAccentMutedDark = BrandColors.OnBlueContainerDark
+    val PurpleAccentContainerDark = BrandColors.BlueContainerDark
+    val PurpleBorderSelectedDark = BrandColors.BlueDark
+    val PurpleGradientStartDark = BrandColors.BlueDark
+    val PurpleGradientEndDark = BrandColors.BlueDark
+    val CyanAccentDark = BrandColors.BlueDark
+    val GradientMid = BrandColors.BgLight
+    val GradientEnd = BrandColors.BgLight
+    val GradientMidDark = BrandColors.BgDark
+    val GradientEndDark = BrandColors.BgDark
+    val AddCourseSurface = BrandColors.BlueContainerLight
+    val AddCourseBorder = BrandColors.BorderLight
+    val DockSurface = BrandColors.CardLight
+    val DockButtonSurface = BrandColors.SurfaceVariantLight
+    val DockButtonText = BrandColors.TextLight
+    val GradientDisabled = BrandColors.SurfaceVariantLight
+    val GradientDisabledText = BrandColors.TextSecondaryLight
+    val CardBorderDefault = BrandColors.BorderLight
+    val AddCourseSurfaceDark = BrandColors.BlueContainerDark
+    val AddCourseBorderDark = BrandColors.BorderDark
+    val DockSurfaceDark = BrandColors.CardDark
+    val DockButtonSurfaceDark = BrandColors.SurfaceVariantDark
+    val DockButtonTextDark = BrandColors.TextSecondaryDark
+    val GradientDisabledDark = BrandColors.SurfaceVariantDark
+    val GradientDisabledTextDark = BrandColors.TextSecondaryDark
+    val CardBorderDefaultDark = BrandColors.BorderDark
+    val WarningOrange = BrandColors.WarningLight
+    val WarningOrangeDark = BrandColors.WarningDark
 }
