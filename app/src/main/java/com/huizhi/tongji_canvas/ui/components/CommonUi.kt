@@ -51,6 +51,7 @@ val AppBadgeRadius = 10.dp
 @Composable
 fun AppScaffold(
     modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.background,
     topBar: @Composable () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     snackbarHostState: SnackbarHostState? = null,
@@ -58,7 +59,7 @@ fun AppScaffold(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = containerColor,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = topBar,
         bottomBar = bottomBar,
@@ -73,12 +74,13 @@ fun AppTopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    containerColor: Color = MaterialTheme.colorScheme.background,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.background,
+        color = containerColor,
         contentColor = MaterialTheme.colorScheme.onBackground
     ) {
         TopAppBar(
@@ -107,8 +109,8 @@ fun AppTopBar(
             },
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.background,
-                scrolledContainerColor = MaterialTheme.colorScheme.background,
+                containerColor = containerColor,
+                scrolledContainerColor = containerColor,
                 titleContentColor = MaterialTheme.colorScheme.onBackground,
                 navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
                 actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant

@@ -13,6 +13,8 @@ object BrandColors {
 
     val BgLight = Color(0xFFF6F8FC)
     val BgDark = Color(0xFF0F1218)
+    val RosterBgLight = Color(0xFFFAF9F6)
+    val RosterBgDark = Color(0xFF121417)
     val CardLight = Color(0xFFFFFFFF)
     val CardDark = Color(0xFF181D27)
     val SurfaceVariantLight = Color(0xFFEEF2F8)

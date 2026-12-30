@@ -30,3 +30,8 @@
 - 包名独立，可与原版共存；凭据与签到记录仅保存在本机。
 - Release 已开启代码与资源裁剪，仅保留真机架构分包（arm64 约 10 MB）。
 - 仅供学习交流，请遵守学校规定，使用后果自负。
+
+## 构建环境
+
+- 使用 JDK 17，项目内 Java 与 Kotlin 的编译目标统一为 17。
+- 在项目根目录运行 `./gradlew assembleDebug testDebugUnitTest`。

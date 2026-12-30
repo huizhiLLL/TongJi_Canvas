@@ -1,6 +1,9 @@
 package com.huizhi.tongji_canvas.ui
 
 import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +17,12 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,8 +44,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,11 +61,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.huizhi.tongji_canvas.AboutActivity
@@ -73,16 +78,14 @@ import com.huizhi.tongji_canvas.data.OAuth2Tokens
 import com.huizhi.tongji_canvas.data.SessionRepository
 import com.huizhi.tongji_canvas.data.UserSession
 import com.huizhi.tongji_canvas.data.VerificationResult
-import com.huizhi.tongji_canvas.ui.components.AppAvatar
-import com.huizhi.tongji_canvas.ui.components.AppCard
 import com.huizhi.tongji_canvas.ui.components.AppPrimaryButton
 import com.huizhi.tongji_canvas.ui.components.AppScaffold
-import com.huizhi.tongji_canvas.ui.components.AppSecondaryButton
 import com.huizhi.tongji_canvas.ui.components.AppTopBar
 import com.huizhi.tongji_canvas.ui.components.EmptyStatePanel
-import com.huizhi.tongji_canvas.ui.components.StatusBadge
 import com.huizhi.tongji_canvas.ui.components.StatusTone
 import com.huizhi.tongji_canvas.ui.components.splitDisplayName
+import com.huizhi.tongji_canvas.ui.components.statusToneColors
+import com.huizhi.tongji_canvas.ui.theme.BrandColors
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -342,6 +345,8 @@ fun MainScreen(
     val visibleSessions = if (activeCourse != null) {
         sessions.filter { it.id in activeCourse.memberIds }
     } else sessions
+    val selectedVisibleCount = visibleSessions.count { it.id in selectedUserIds }
+    val homeBackground = if (isSystemInDarkTheme()) BrandColors.RosterBgDark else BrandColors.RosterBgLight
 
     fun toggleSession(id: String) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -355,10 +360,12 @@ fun MainScreen(
     }
 
     AppScaffold(
+        containerColor = homeBackground,
         snackbarHostState = snackbarHostState,
         topBar = {
             AppTopBar(
                 title = "批量签到",
+                containerColor = homeBackground,
                 actions = {
                     IconButton(onClick = onOpenHistory) {
                         Icon(Icons.Outlined.History, contentDescription = "签到历史")
@@ -398,6 +405,17 @@ fun MainScreen(
                                 },
                                 onClick = { showTopMenu = false; showAddCourse = true }
                             )
+                            DropdownMenuItem(
+                                text = { Text("编辑当前分组") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(20.dp))
+                                },
+                                enabled = activeCourse != null,
+                                onClick = {
+                                    showTopMenu = false
+                                    activeCourse?.let { editingCourse = it }
+                                }
+                            )
                             HorizontalDivider()
                             DropdownMenuItem(
                                 text = { Text("关于应用") },
@@ -420,16 +438,19 @@ fun MainScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(modifier = Modifier.weight(0.42f)) {
-                    AppSecondaryButton(
-                        text = "添加账号",
+                    TextButton(
                         onClick = { showAddMenu = true },
-                        modifier = Modifier.fillMaxWidth(),
-                        icon = Icons.Outlined.Add
-                    )
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp)
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("添加账号", style = MaterialTheme.typography.labelLarge)
+                    }
                     DropdownMenu(
                         expanded = showAddMenu,
                         onDismissRequest = { showAddMenu = false }
@@ -451,7 +472,7 @@ fun MainScreen(
                     }
                 }
                 AppPrimaryButton(
-                    text = if (selectedUserIds.isEmpty()) "扫码签到" else "扫码签到 · ${selectedUserIds.size}人",
+                    text = if (selectedUserIds.isEmpty()) "扫码签到" else "扫码签到 · ${selectedUserIds.size} 人",
                     onClick = {
                         if (selectedUserIds.isEmpty()) return@AppPrimaryButton
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -471,106 +492,57 @@ fun MainScreen(
         ) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 item(key = "filter_all") {
-                    CourseFilterChip(
+                    CourseFilterTab(
                         selected = activeCourseId == null,
-                        label = "全部 (${sessions.size})",
+                        label = "全部 ${sessions.size}",
                         onClick = { activeCourseId = null }
                     )
                 }
                 items(courses, key = { it.id }) { course ->
-                    CourseFilterChip(
+                    CourseFilterTab(
                         selected = activeCourseId == course.id,
-                        label = "${course.name} (${course.memberIds.count { mid -> sessions.any { it.id == mid } }})",
+                        label = "${course.name} ${course.memberIds.count { mid -> sessions.any { it.id == mid } }}",
                         onClick = { activeCourseId = course.id }
                     )
                 }
-                item(key = "filter_new") {
-                    FilterChip(
-                        selected = false,
-                        onClick = { showAddCourse = true },
-                        label = { Text("新建") },
-                        leadingIcon = { Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            labelColor = MaterialTheme.colorScheme.primary,
-                            iconColor = MaterialTheme.colorScheme.primary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = false,
-                            borderColor = MaterialTheme.colorScheme.outline
-                        )
-                    )
-                }
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
 
-            if (activeCourse != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Outlined.FilterAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .padding(horizontal = 20.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (busyImport || busyVerifyIds.isNotEmpty()) {
+                    CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
                     Text(
-                        text = "当前筛选：${activeCourse.name}",
-                        modifier = Modifier.weight(1f).padding(start = 6.dp),
+                        text = if (busyImport) "正在验证并导入账号…" else "正在验证 ${busyVerifyIds.size} 个账号凭据…",
+                        modifier = Modifier.weight(1f).padding(start = 8.dp, end = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    TextButton(onClick = { editingCourse = activeCourse }) {
-                        Text("编辑分组", style = MaterialTheme.typography.labelLarge)
-                    }
+                } else {
+                    Text(
+                        text = "已选 $selectedVisibleCount / 当前 ${visibleSessions.size} 人",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "已选 ${selectedUserIds.size} 人 · 共 ${sessions.size} 个账号",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
                 if (visibleSessions.isNotEmpty()) {
                     val visibleIds = visibleSessions.map { it.id }.toSet()
                     val allSelected = visibleIds.all { it in selectedUserIds }
                     TextButton(onClick = { selectAllVisible() }) {
                         Text(if (allSelected) "取消全选" else "全选", style = MaterialTheme.typography.labelLarge)
                     }
-                }
-            }
-
-            if (busyImport || busyVerifyIds.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    Text(
-                        text = if (busyImport) "正在验证并导入剪贴板账号…" else "正在验证 ${busyVerifyIds.size} 个账号凭据…",
-                        modifier = Modifier.padding(start = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
             }
 
@@ -610,8 +582,7 @@ fun MainScreen(
                 else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp)
                     ) {
                         items(visibleSessions, key = { it.id }) { session ->
                             val isSelected = session.id in selectedUserIds
@@ -624,23 +595,27 @@ fun MainScreen(
                                     StatusTone.Danger to "凭据已失效"
                                 session.accessToken.isNullOrBlank() ->
                                     StatusTone.Warning to "缺少凭据"
-                                else -> StatusTone.Neutral to "已保存凭据 · 未验证"
+                                                else -> StatusTone.Neutral to "未验证"
                             }
-                            var itemMenu by remember { mutableStateOf(false) }
+                            var itemMenu by remember(session.id) { mutableStateOf(false) }
 
-                            AppCard(
-                                modifier = Modifier.fillMaxWidth(),
-                                selected = isSelected,
-                                onClick = { toggleSession(session.id) }
-                            ) {
+                            Column {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .background(
+                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.24f)
+                                            else Color.Transparent
+                                        )
+                                        .clickable { toggleSession(session.id) }
+                                        .padding(start = 2.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    AppAvatar(name = namePart)
-                                    Spacer(Modifier.width(12.dp))
+                                    Checkbox(
+                                        checked = isSelected,
+                                        onCheckedChange = { toggleSession(session.id) }
+                                    )
+                                    Spacer(Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = namePart,
@@ -648,27 +623,29 @@ fun MainScreen(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        if (!studentLabel.isNullOrBlank()) {
-                                            Text(
-                                                text = "学号 $studentLabel",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        Spacer(Modifier.height(3.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            if (!studentLabel.isNullOrBlank()) {
+                                                Text(
+                                                    text = studentLabel,
+                                                    modifier = Modifier.weight(1f, fill = false),
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Spacer(Modifier.width(12.dp))
+                                            }
+                                            CredentialStatusIndicator(
+                                                text = if (session.id in busyVerifyIds) "验证中" else statusText,
+                                                tone = if (session.id in busyVerifyIds) StatusTone.Neutral else tone,
+                                                loading = session.id in busyVerifyIds
                                             )
                                         }
-                                        Spacer(Modifier.height(6.dp))
-                                        StatusBadge(
-                                            text = if (session.id in busyVerifyIds) "正在验证…" else statusText,
-                                            tone = if (session.id in busyVerifyIds) StatusTone.Neutral else tone,
-                                            showLoading = session.id in busyVerifyIds
-                                        )
                                     }
-                                    Spacer(Modifier.width(4.dp))
-                                    Checkbox(
-                                        checked = isSelected,
-                                        onCheckedChange = { toggleSession(session.id) }
-                                    )
+                                    Spacer(Modifier.width(8.dp))
                                     Box {
-                                        IconButton(onClick = { itemMenu = true }, modifier = Modifier.size(32.dp)) {
+                                        IconButton(onClick = { itemMenu = true }) {
                                             Icon(
                                                 Icons.Outlined.MoreVert,
                                                 contentDescription = "账号操作",
@@ -703,6 +680,10 @@ fun MainScreen(
                                         }
                                     }
                                 }
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 56.dp),
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+                                )
                             }
                         }
                     }
@@ -885,25 +866,51 @@ fun MainScreen(
 }
 
 @Composable
-private fun CourseFilterChip(selected: Boolean, label: String, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        shape = RoundedCornerShape(10.dp),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            borderColor = MaterialTheme.colorScheme.outline,
-            selectedBorderColor = MaterialTheme.colorScheme.primary
+private fun CourseFilterTab(selected: Boolean, label: String, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 220.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(vertical = 13.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-    )
+        Box(
+            modifier = Modifier
+                .width(24.dp)
+                .height(2.dp)
+                .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
+        )
+    }
+}
+
+@Composable
+private fun CredentialStatusIndicator(text: String, tone: StatusTone, loading: Boolean) {
+    val statusColor = statusToneColors(tone).foreground
+    val textColor = if (tone == StatusTone.Success || tone == StatusTone.Neutral) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        statusColor
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(11.dp), strokeWidth = 1.5.dp, color = statusColor)
+        } else {
+            Box(modifier = Modifier.size(5.dp).background(statusColor, CircleShape))
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = textColor, maxLines = 1)
+    }
 }
 
 @Composable
